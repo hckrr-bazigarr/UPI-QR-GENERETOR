@@ -401,7 +401,7 @@ def main():
             # FILENAME
 
             filename = (
-                f"BaziGarr_UPI--"
+                f"BAZIGARR_UPI_"
                 f"{datetime.now().strftime('%D-%M-%Y::%H-%M-%S')}.png"
             )
 
