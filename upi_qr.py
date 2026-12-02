@@ -211,7 +211,7 @@ def add_caption(image, filename):
     final_image = Image.new(
         "RGB",
         (width, height + caption_height),
-        "white"
+        "red"
     )
 
     final_image.paste(image, (0, 0))
@@ -379,7 +379,7 @@ def main():
         banner()
 
         console.print(
-            "\n[bold green]ENTER UPI DETAILS[/bold green]\n"
+            "\n[bold pink]ENTER UPI DETAILS[/bold pink]\n"
         )
 
         # ONLY UPI ID INPUT
@@ -402,7 +402,7 @@ def main():
 
             filename = (
                 f"BAZIGARR_UPI_"
-                f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+                f"{datetime.now().strftime('%Y,%m,%d_%H-%M-%S')}.png"
             )
 
             # ADD CAPTION
@@ -481,7 +481,7 @@ def main():
         if choice == "2":
 
             console.print(
-                "\n[bold green]THANK YOU FOR USING BAZIGARR![/bold green]"
+                "\n[bold pink]THANKS FOR USING BAZIGARR UPI QR GENERETOR ![/bold pink]"
             )
 
             break
