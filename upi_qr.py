@@ -379,7 +379,7 @@ def main():
         banner()
 
         console.print(
-            "\n[bold pink]ENTER UPI DETAILS[/bold pink]\n"
+            "\n[bold red]ENTER UPI DETAILS[/bold red]\n"
         )
 
         # ONLY UPI ID INPUT
@@ -401,8 +401,8 @@ def main():
             # FILENAME
 
             filename = (
-                f"BAZIGARR_UPI_"
-                f"{datetime.now().strftime('%Y,%m,%d_%H-%M-%S')}.png"
+                f"BaziGarr_UPI--"
+                f"{datetime.now().strftime('%D-%M-%Y::%H-%M-%S')}.png"
             )
 
             # ADD CAPTION
@@ -481,7 +481,7 @@ def main():
         if choice == "2":
 
             console.print(
-                "\n[bold pink]THANKS FOR USING BAZIGARR UPI QR GENERETOR ![/bold pink]"
+                "\n[bold red]THANKS FOR USING BAZIGARR UPI QR GENERETOR ![/bold red]"
             )
 
             break
