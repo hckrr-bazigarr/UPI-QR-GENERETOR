@@ -10,7 +10,6 @@
 import os
 import re
 import sys
-from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 from datetime import datetime
 
@@ -19,33 +18,32 @@ from qrcode.constants import ERROR_CORRECT_H
 from qrcode.image.styledpil import StyledPilImage
 from qrcode.image.styles.moduledrawers import RoundedModuleDrawer
 
+from PIL import Image, ImageDraw, ImageFont
+
 from rich.console import Console
 from rich.text import Text
 from rich.panel import Panel
 from rich.prompt import Prompt
 
-# ---------------- CONSOLE ----------------
-
 console = Console()
 
-# ---------------- COLORS ----------------
+# ---------------- CONFIGURATION ----------------
 
 GREEN = (0, 255, 100)
 CYAN = (0, 220, 255)
 BLUE = (0, 100, 255)
 
-# ---------------- SAVE DIRECTORY ----------------
-
 ANDROID_DIR = "/storage/emulated/0/Pictures/UPI_QR"
 LINUX_DIR = os.path.expanduser("~/Pictures/UPI_QR")
 
-if os.path.isdir("/storage/emulated/0"):
-    SAVE_DIR = ANDROID_DIR
-else:
-    SAVE_DIR = LINUX_DIR
+SAVE_DIR = (
+    ANDROID_DIR
+    if os.path.isdir("/storage/emulated/0")
+    else LINUX_DIR
+)
 
 
-# ---------------- GRADIENT FUNCTION ----------------
+# ---------------- GRADIENT ----------------
 
 def gradient(start, middle, end, width, x):
 
@@ -53,21 +51,18 @@ def gradient(start, middle, end, width, x):
 
     if x <= midpoint:
         ratio = x / max(midpoint, 1)
-
-        return tuple(
-            int(start[i] + (middle[i] - start[i]) * ratio)
-            for i in range(3)
-        )
-
-    ratio = (x - midpoint) / max(width - midpoint, 1)
+        first, second = start, middle
+    else:
+        ratio = (x - midpoint) / max(width - midpoint, 1)
+        first, second = middle, end
 
     return tuple(
-        int(middle[i] + (end[i] - middle[i]) * ratio)
+        int(first[i] + (second[i] - first[i]) * ratio)
         for i in range(3)
     )
 
 
-# ---------------- BANNER ----------------
+# ---------------- BAZIGARR BANNER ----------------
 
 def banner():
 
@@ -76,47 +71,47 @@ def banner():
     title = Text()
 
     title.append(
-        "██████╗  █████╗ ███████╗██╗\n",
+        "██████╗  █████╗ ███████╗██╗ ██████╗  █████╗ ██████╗ ██████╗\n",
         style="bold green"
     )
 
     title.append(
-        "██╔══██╗██╔══██╗╚══███╔╝██║\n",
+        "██╔══██╗██╔══██╗╚══███╔╝██║██╔════╝ ██╔══██╗██╔══██╗██╔══██╗\n",
         style="bold cyan"
     )
 
     title.append(
-        "██████╔╝███████║  ███╔╝ ██║\n",
+        "██████╔╝███████║  ███╔╝ ██║██║  ███╗███████║██████╔╝██████╔╝\n",
         style="bold blue"
     )
 
     title.append(
-        "██╔══██╗██╔══██║ ███╔╝  ██║\n",
+        "██╔══██╗██╔══██║ ███╔╝  ██║██║   ██║██╔══██║██╔══██╗██╔══██╗\n",
         style="bold green"
     )
 
     title.append(
-        "██████╔╝██║  ██║███████╗██║\n",
+        "██████╔╝██║  ██║███████╗██║╚██████╔╝██║  ██║██║  ██║██║  ██║\n",
         style="bold cyan"
     )
 
     title.append(
-        "╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝\n\n",
+        "╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝\n\n",
         style="bold blue"
     )
 
     title.append(
-        "       UPI QR GENERATOR\n",
+        "                 UPI QR GENERATOR\n",
         style="bold cyan"
     )
 
     title.append(
-        "           BaziGarr\n",
+        "                     BaziGarr\n",
         style="bold green"
     )
 
     title.append(
-        "   W E L C O M E   B A C K !",
+        "          W E L C O M E   B A C K !",
         style="bold blue"
     )
 
@@ -127,66 +122,36 @@ def banner():
 
 # ---------------- UPI VALIDATION ----------------
 
-def validate_upi(upi_id):
+def validate_upi(upi):
 
     pattern = (
         r"^[a-zA-Z0-9._-]{2,256}"
         r"@[a-zA-Z0-9.-]{2,64}$"
     )
 
-    return bool(re.fullmatch(pattern, upi_id))
-
-
-# ---------------- AMOUNT VALIDATION ----------------
-
-def validate_amount(amount):
-
-    if not amount:
-        return None
-
-    try:
-        value = Decimal(amount)
-
-        if not value.is_finite() or value <= 0:
-            return None
-
-        if value.as_tuple().exponent < -2:
-            return None
-
-        return value.quantize(Decimal("0.01"))
-
-    except InvalidOperation:
-        return None
+    return bool(re.fullmatch(pattern, upi))
 
 
 # ---------------- CREATE UPI LINK ----------------
 
-def create_upi_link(upi_id, payee_name, amount, note):
+def create_upi_link(receiver_name, upi_id):
 
     params = {
         "pa": upi_id,
-        "pn": payee_name,
+        "pn": receiver_name,
         "cu": "INR"
     }
-
-    if amount is not None:
-        params["am"] = str(amount)
-
-    if note:
-        params["tn"] = note
 
     return "upi://pay?" + urlencode(params)
 
 
 # ---------------- QR GENERATOR ----------------
 
-def generate_qr(upi_id, payee_name, amount, note):
+def generate_qr(receiver_name, upi_id):
 
     upi_link = create_upi_link(
-        upi_id,
-        payee_name,
-        amount,
-        note
+        receiver_name,
+        upi_id
     )
 
     qr = qrcode.QRCode(
@@ -199,7 +164,6 @@ def generate_qr(upi_id, payee_name, amount, note):
     qr.add_data(upi_link)
     qr.make(fit=True)
 
-    # Rounded QR modules; no unsupported eye_drawer import.
     image = qr.make_image(
         image_factory=StyledPilImage,
         module_drawer=RoundedModuleDrawer(),
@@ -207,9 +171,10 @@ def generate_qr(upi_id, payee_name, amount, note):
         back_color="white"
     ).convert("RGB")
 
-    # Apply GREEN -> CYAN -> BLUE gradient.
     width, height = image.size
     pixels = image.load()
+
+    # GREEN -> CYAN -> BLUE GRADIENT
 
     for x in range(width):
 
@@ -226,25 +191,111 @@ def generate_qr(upi_id, payee_name, amount, note):
             if pixels[x, y] != (255, 255, 255):
                 pixels[x, y] = color
 
-    # Create save directory.
-    os.makedirs(SAVE_DIR, exist_ok=True)
+    return image, qr
 
-    safe_name = re.sub(
-        r"[^a-zA-Z0-9_-]+",
-        "_",
-        payee_name
-    ).strip("_") or "UPI"
 
-    filename = (
-        f"{safe_name}_UPI_"
-        f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+# ---------------- FONT LOADER ----------------
+
+def get_font(size):
+
+    font_paths = [
+        "/system/fonts/Roboto-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"
+    ]
+
+    for path in font_paths:
+
+        if os.path.exists(path):
+
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                pass
+
+    return ImageFont.load_default()
+
+
+# ---------------- FILENAME CAPTION ----------------
+
+def add_caption(image, filename):
+
+    width, height = image.size
+    caption_height = 100
+
+    final_image = Image.new(
+        "RGB",
+        (width, height + caption_height),
+        "white"
     )
 
-    filepath = os.path.join(SAVE_DIR, filename)
+    final_image.paste(image, (0, 0))
 
-    image.save(filepath)
+    draw = ImageDraw.Draw(final_image)
+    font = get_font(28)
 
-    return image, filepath, upi_link, qr
+    bbox = draw.textbbox(
+        (0, 0),
+        filename,
+        font=font
+    )
+
+    text_width = bbox[2] - bbox[0]
+    text_height = bbox[3] - bbox[1]
+
+    x = max((width - text_width) // 2, 5)
+
+    y = (
+        height
+        + (caption_height - text_height) // 2
+        - bbox[1]
+    )
+
+    mask = Image.new(
+        "L",
+        (width, caption_height),
+        0
+    )
+
+    mask_draw = ImageDraw.Draw(mask)
+
+    mask_draw.text(
+        (x, y - height),
+        filename,
+        font=font,
+        fill=255
+    )
+
+    gradient_image = Image.new(
+        "RGB",
+        (width, caption_height),
+        "white"
+    )
+
+    gradient_pixels = gradient_image.load()
+
+    for px in range(width):
+
+        color = gradient(
+            GREEN,
+            CYAN,
+            BLUE,
+            width,
+            px
+        )
+
+        for py in range(caption_height):
+
+            if mask.getpixel((px, py)):
+                gradient_pixels[px, py] = color
+
+    final_image.paste(
+        gradient_image,
+        (0, height),
+        mask
+    )
+
+    return final_image
 
 
 # ---------------- TERMINAL QR PREVIEW ----------------
@@ -284,63 +335,10 @@ def terminal_preview(qr):
                 )
 
             else:
+
                 line.append("  ")
 
         console.print(line, soft_wrap=True)
-
-
-# ---------------- INPUT DETAILS ----------------
-
-def get_details():
-
-    while True:
-
-        upi_id = Prompt.ask(
-            "[cyan]UPI ID[/cyan]"
-        ).strip()
-
-        if validate_upi(upi_id):
-            break
-
-        console.print(
-            "[bold red]Invalid UPI ID format![/bold red]"
-        )
-
-    while True:
-
-        payee_name = Prompt.ask(
-            "[cyan]Payee Name[/cyan]"
-        ).strip()
-
-        if payee_name:
-            break
-
-        console.print(
-            "[bold red]Payee name cannot be empty![/bold red]"
-        )
-
-    while True:
-
-        amount_input = Prompt.ask(
-            "[cyan]Amount (INR) - Optional[/cyan]",
-            default=""
-        ).strip()
-
-        amount = validate_amount(amount_input)
-
-        if not amount_input or amount is not None:
-            break
-
-        console.print(
-            "[bold red]Invalid amount! Enter a positive amount with up to 2 decimals.[/bold red]"
-        )
-
-    note = Prompt.ask(
-        "[cyan]Payment Note - Optional[/cyan]",
-        default=""
-    ).strip()
-
-    return upi_id, payee_name, amount, note
 
 
 # ---------------- MAIN PROGRAM ----------------
@@ -355,15 +353,41 @@ def main():
             "\n[bold green]ENTER UPI DETAILS[/bold green]\n"
         )
 
-        upi_id, payee_name, amount, note = get_details()
+        # RECEIVER NAME
+
+        while True:
+
+            receiver_name = Prompt.ask(
+                "[bold cyan]RECEIVER NAME[/bold cyan]"
+            ).strip()
+
+            if receiver_name:
+                break
+
+            console.print(
+                "[bold red]Receiver name cannot be empty![/bold red]"
+            )
+
+        # UPI ID
+
+        while True:
+
+            upi_id = Prompt.ask(
+                "[bold cyan]UPI ID[/bold cyan]"
+            ).strip()
+
+            if validate_upi(upi_id):
+                break
+
+            console.print(
+                "[bold red]Invalid UPI ID format![/bold red]"
+            )
 
         try:
 
-            image, filepath, upi_link, qr = generate_qr(
-                upi_id,
-                payee_name,
-                amount,
-                note
+            image, qr = generate_qr(
+                receiver_name,
+                upi_id
             )
 
             console.print(
@@ -372,23 +396,63 @@ def main():
 
             terminal_preview(qr)
 
-            amount_text = (
-                f"₹{amount}"
-                if amount is not None
-                else "Any amount"
+            safe_name = re.sub(
+                r"[^a-zA-Z0-9_-]+",
+                "_",
+                receiver_name
+            ).strip("_") or "UPI"
+
+            filename = (
+                f"{safe_name}_UPI_"
+                f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
             )
 
-            console.print(
-                Panel(
-                    f"[green]Payee:[/green] {payee_name}\n"
-                    f"[cyan]UPI ID:[/cyan] {upi_id}\n"
-                    f"[blue]Amount:[/blue] {amount_text}\n"
-                    f"[cyan]Note:[/cyan] {note or 'None'}\n\n"
-                    f"[green]Saved:[/green] {filepath}",
-                    title="BAZIGARR UPI QR",
-                    border_style="cyan"
-                )
+            final_image = add_caption(
+                image,
+                filename
             )
+
+            # SAVE IMAGE PROMPT
+
+            console.print()
+
+            save_choice = Prompt.ask(
+                "[bold cyan]SAVE THIS IMAGE[/bold cyan]",
+                choices=["y", "n"],
+                case_sensitive=False,
+                default="y"
+            ).lower()
+
+            if save_choice == "y":
+
+                os.makedirs(
+                    SAVE_DIR,
+                    exist_ok=True
+                )
+
+                filepath = os.path.join(
+                    SAVE_DIR,
+                    filename
+                )
+
+                final_image.save(
+                    filepath,
+                    format="PNG"
+                )
+
+                console.print(
+                    "\n[bold green]IMAGE SAVED SUCCESSFULLY![/bold green]"
+                )
+
+                console.print(
+                    f"[cyan]Location: {filepath}[/cyan]"
+                )
+
+            else:
+
+                console.print(
+                    "\n[bold yellow]IMAGE NOT SAVED![/bold yellow]"
+                )
 
         except Exception as error:
 
