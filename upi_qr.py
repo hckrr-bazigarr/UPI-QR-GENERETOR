@@ -402,7 +402,7 @@ def main():
 
             filename = (
                 f"BAZIGARR_UPI_"
-                f"{datetime.now().strftime('%D-%M-%Y::%H-%M-%S')}.png"
+                f"{datetime.now().strftime('%D-%M-%Y_%H-%M-%S')}.png"
             )
 
             # ADD CAPTION
