@@ -2,18 +2,19 @@
 #!/usr/bin/env python3
 
 # ============================================================
-#              BAZIGARR UPI QR GENERATOR
-#              Author   : BaziGarr
-#              Platform: Termux / Kali Linux
+#               BAZIGARR UPI QR GENERATOR
+#               Author   : BaziGarr
+#               Platform: Termux / Kali Linux
 # ============================================================
 
 import os
 import re
 import sys
-from urllib.parse import urlencode
-from datetime import datetime
-
 import qrcode
+
+from datetime import datetime
+from urllib.parse import urlencode
+
 from qrcode.constants import ERROR_CORRECT_H
 from qrcode.image.styledpil import StyledPilImage
 from qrcode.image.styles.moduledrawers import RoundedModuleDrawer
@@ -33,14 +34,7 @@ GREEN = (0, 255, 100)
 CYAN = (0, 220, 255)
 BLUE = (0, 100, 255)
 
-ANDROID_DIR = "/storage/emulated/0/Pictures/UPI_QR"
-LINUX_DIR = os.path.expanduser("~/Pictures/UPI_QR")
-
-SAVE_DIR = (
-    ANDROID_DIR
-    if os.path.isdir("/storage/emulated/0")
-    else LINUX_DIR
-)
+SAVE_DIR = "/storage/emulated/0/Pictures/UPI_QR"
 
 
 # ---------------- GRADIENT ----------------
@@ -115,44 +109,35 @@ def banner():
         style="bold blue"
     )
 
-    console.print(
-        Panel(title, border_style="cyan")
-    )
+    console.print(Panel(title, border_style="cyan"))
 
 
 # ---------------- UPI VALIDATION ----------------
 
 def validate_upi(upi):
 
-    pattern = (
-        r"^[a-zA-Z0-9._-]{2,256}"
-        r"@[a-zA-Z0-9.-]{2,64}$"
-    )
+    pattern = r"^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$"
 
     return bool(re.fullmatch(pattern, upi))
 
 
 # ---------------- CREATE UPI LINK ----------------
 
-def create_upi_link(receiver_name, upi_id):
+def create_upi_link(upi_id):
 
     params = {
         "pa": upi_id,
-        "pn": receiver_name,
         "cu": "INR"
     }
 
     return "upi://pay?" + urlencode(params)
 
 
-# ---------------- QR GENERATOR ----------------
+# ---------------- GENERATE QR ----------------
 
-def generate_qr(receiver_name, upi_id):
+def generate_qr(upi_id):
 
-    upi_link = create_upi_link(
-        receiver_name,
-        upi_id
-    )
+    upi_link = create_upi_link(upi_id)
 
     qr = qrcode.QRCode(
         version=None,
@@ -174,7 +159,7 @@ def generate_qr(receiver_name, upi_id):
     width, height = image.size
     pixels = image.load()
 
-    # GREEN -> CYAN -> BLUE GRADIENT
+    # GREEN -> CYAN -> BLUE
 
     for x in range(width):
 
@@ -188,13 +173,13 @@ def generate_qr(receiver_name, upi_id):
 
         for y in range(height):
 
-            if pixels[x, y] != (255, 255, 255):
+            if min(pixels[x, y]) < 128:
                 pixels[x, y] = color
 
     return image, qr
 
 
-# ---------------- FONT LOADER ----------------
+# ---------------- LOAD FONT ----------------
 
 def get_font(size):
 
@@ -216,7 +201,7 @@ def get_font(size):
     return ImageFont.load_default()
 
 
-# ---------------- FILENAME CAPTION ----------------
+# ---------------- ADD FILENAME CAPTION ----------------
 
 def add_caption(image, filename):
 
@@ -231,36 +216,40 @@ def add_caption(image, filename):
 
     final_image.paste(image, (0, 0))
 
-    draw = ImageDraw.Draw(final_image)
-    font = get_font(28)
-
-    bbox = draw.textbbox(
-        (0, 0),
-        filename,
-        font=font
-    )
-
-    text_width = bbox[2] - bbox[0]
-    text_height = bbox[3] - bbox[1]
-
-    x = max((width - text_width) // 2, 5)
-
-    y = (
-        height
-        + (caption_height - text_height) // 2
-        - bbox[1]
-    )
-
     mask = Image.new(
         "L",
         (width, caption_height),
         0
     )
 
-    mask_draw = ImageDraw.Draw(mask)
+    draw = ImageDraw.Draw(mask)
 
-    mask_draw.text(
-        (x, y - height),
+    font_size = 28
+
+    while font_size > 10:
+
+        font = get_font(font_size)
+
+        bbox = draw.textbbox(
+            (0, 0),
+            filename,
+            font=font
+        )
+
+        text_width = bbox[2] - bbox[0]
+
+        if text_width <= width - 20:
+            break
+
+        font_size -= 2
+
+    text_height = bbox[3] - bbox[1]
+
+    x = (width - text_width) // 2
+    y = (caption_height - text_height) // 2 - bbox[1]
+
+    draw.text(
+        (x, y),
         filename,
         font=font,
         fill=255
@@ -298,47 +287,87 @@ def add_caption(image, filename):
     return final_image
 
 
-# ---------------- TERMINAL QR PREVIEW ----------------
+# ---------------- COMPACT TERMINAL QR PREVIEW ----------------
 
 def terminal_preview(qr):
 
     matrix = qr.get_matrix()
-    width = len(matrix)
+
+    height = len(matrix)
+    width = len(matrix[0])
 
     console.print(
         "\n[bold cyan]UPI QR PREVIEW[/bold cyan]\n"
     )
 
-    for row in matrix:
+    # Two QR rows in one terminal line.
+
+    for y in range(0, height, 2):
 
         line = Text()
 
-        for x, module in enumerate(row):
+        for x in range(width):
 
-            if module:
+            top = matrix[y][x]
 
-                color = gradient(
-                    GREEN,
-                    CYAN,
-                    BLUE,
-                    width,
-                    x
-                )
+            bottom = (
+                matrix[y + 1][x]
+                if y + 1 < height
+                else False
+            )
 
-                hex_color = "#{:02X}{:02X}{:02X}".format(
-                    *color
-                )
+            color = gradient(
+                GREEN,
+                CYAN,
+                BLUE,
+                width,
+                x
+            )
 
+            hex_color = "#{:02X}{:02X}{:02X}".format(
+                *color
+            )
+
+            if top and bottom:
                 line.append(
-                    "██",
-                    style=f"bold {hex_color}"
+                    "▀",
+                    style=f"{hex_color} on {hex_color}"
+                )
+
+            elif top:
+                line.append(
+                    "▀",
+                    style=f"{hex_color} on #000000"
+                )
+
+            elif bottom:
+                line.append(
+                    "▀",
+                    style=f"#000000 on {hex_color}"
                 )
 
             else:
+                line.append(" ")
 
-                line.append("  ")
+        console.print(line, soft_wrap=False)
 
-        console.print(line, soft_wrap=True)
+
+# ---------------- GET UPI ID ----------------
+
+def get_upi_id():
+
+    while True:
+
+        upi_id = Prompt.ask(
+            "[bold cyan]UPI ID[/bold cyan]"
+        ).strip()
+
+        if validate_upi(upi_id):
+            return upi_id
+
+        console.print(
+            "[bold red]Invalid UPI ID format![/bold red]"
+        )
 
 
 # ---------------- MAIN PROGRAM ----------------
@@ -353,77 +382,50 @@ def main():
             "\n[bold green]ENTER UPI DETAILS[/bold green]\n"
         )
 
-        # RECEIVER NAME
+        # ONLY UPI ID INPUT
 
-        while True:
-
-            receiver_name = Prompt.ask(
-                "[bold cyan]RECEIVER NAME[/bold cyan]"
-            ).strip()
-
-            if receiver_name:
-                break
-
-            console.print(
-                "[bold red]Receiver name cannot be empty![/bold red]"
-            )
-
-        # UPI ID
-
-        while True:
-
-            upi_id = Prompt.ask(
-                "[bold cyan]UPI ID[/bold cyan]"
-            ).strip()
-
-            if validate_upi(upi_id):
-                break
-
-            console.print(
-                "[bold red]Invalid UPI ID format![/bold red]"
-            )
+        upi_id = get_upi_id()
 
         try:
 
-            image, qr = generate_qr(
-                receiver_name,
-                upi_id
-            )
+            image, qr = generate_qr(upi_id)
 
             console.print(
                 "\n[bold green]UPI QR GENERATED SUCCESSFULLY![/bold green]"
             )
 
+            # TERMINAL PREVIEW
+
             terminal_preview(qr)
 
-            safe_name = re.sub(
-                r"[^a-zA-Z0-9_-]+",
-                "_",
-                receiver_name
-            ).strip("_") or "UPI"
+            # FILENAME
 
             filename = (
-                f"{safe_name}_UPI_"
+                f"BAZIGARR_UPI_"
                 f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
             )
+
+            # ADD CAPTION
 
             final_image = add_caption(
                 image,
                 filename
             )
 
-            # SAVE IMAGE PROMPT
+            # SAVE PROMPT
 
             console.print()
 
             save_choice = Prompt.ask(
-                "[bold cyan]SAVE THIS IMAGE[/bold cyan]",
+                "[bold cyan]SAVE THIS FILE[/bold cyan]",
                 choices=["y", "n"],
                 case_sensitive=False,
-                default="y"
+                default="n"
             ).lower()
 
             if save_choice == "y":
+
+                # Save ONLY after Y
 
                 os.makedirs(
                     SAVE_DIR,
@@ -441,7 +443,7 @@ def main():
                 )
 
                 console.print(
-                    "\n[bold green]IMAGE SAVED SUCCESSFULLY![/bold green]"
+                    "\n[bold green]FILE SAVED SUCCESSFULLY![/bold green]"
                 )
 
                 console.print(
@@ -451,7 +453,7 @@ def main():
             else:
 
                 console.print(
-                    "\n[bold yellow]IMAGE NOT SAVED![/bold yellow]"
+                    "\n[bold yellow]FILE NOT SAVED![/bold yellow]"
                 )
 
         except Exception as error:
@@ -459,6 +461,8 @@ def main():
             console.print(
                 f"\n[bold red]ERROR: {error}[/bold red]"
             )
+
+        # NEXT / EXIT
 
         console.print(
             "\n[bold cyan]1.[/bold cyan] Next UPI"
@@ -493,7 +497,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
 
         console.print(
-            "\n[bold red]Program closed.[/bold red]"
+            "\n[bold red]PROGRAM CLOSED![/bold red]"
         )
 
         sys.exit(0)
