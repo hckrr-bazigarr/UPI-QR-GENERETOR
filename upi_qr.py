@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 from rich.console import Console
 from rich.text import Text
 from rich.panel import Panel
+from rich.align import Align
 
 
 console = Console()
@@ -33,6 +34,14 @@ LOGO_FILES = [
     "paytm.png"
 ]
 
+SOCIAL_LOGO_FILES = [
+    "github.png",
+    "instagram.png"
+]
+
+GITHUB_USERNAME = "hckrr-bazigarr"
+INSTAGRAM_USERNAME = "hckr__bazigarr"
+
 ANDROID_DIR = "/storage/emulated/0/Pictures/UPI_QR"
 
 if os.path.isdir("/storage/emulated/0"):
@@ -40,14 +49,11 @@ if os.path.isdir("/storage/emulated/0"):
 else:
     SAVE_DIR = os.path.expanduser("~/Pictures/UPI_QR")
 
-# FINAL IMAGE SIZE
 CANVAS_WIDTH = 1229
 CANVAS_HEIGHT = 1229
 
-# QR TOTAL IMAGE SIZE (includes white quiet zone)
 QR_TARGET_WIDTH = 1070
 
-# LOGO SETTINGS
 LOGO_HEIGHT = 56
 LOGO_GAP = 28
 
@@ -114,7 +120,6 @@ def load_font(size, serif=False):
             "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
         ]
 
-    # First check font files beside this script
     for name in font_names:
 
         path = os.path.join(BASE_DIR, name)
@@ -126,7 +131,6 @@ def load_font(size, serif=False):
             except OSError:
                 pass
 
-    # Then check system font directories
     for path in font_paths:
 
         if os.path.isfile(path):
@@ -136,7 +140,6 @@ def load_font(size, serif=False):
             except OSError:
                 pass
 
-    # Finally try Pillow's font lookup
     for name in font_names:
 
         try:
@@ -170,6 +173,89 @@ def draw_centered_text(draw, text, y, font, canvas_width):
 
 
 # ==========================================
+# TERMINAL PNG LOGO RENDERER
+# ==========================================
+
+def terminal_logo(filename, width=6, height=6):
+
+    path = os.path.join(BASE_DIR, filename)
+
+    with Image.open(path) as source:
+
+        logo = source.convert("RGBA")
+
+    logo.thumbnail(
+        (width, height),
+        Image.Resampling.LANCZOS
+    )
+
+    # Transparent background
+    image = Image.new(
+        "RGBA",
+        (width, height),
+        (0, 0, 0, 0)
+    )
+
+    x = (width - logo.width) // 2
+    y = (height - logo.height) // 2
+
+    image.alpha_composite(logo, (x, y))
+
+    pixels = image.load()
+
+    rows = []
+
+    # Two image pixels are rendered in one terminal cell
+    for y in range(0, height, 2):
+
+        line = Text()
+
+        for x in range(width):
+
+            top = pixels[x, y]
+            bottom = (
+                pixels[x, y + 1]
+                if y + 1 < height
+                else (0, 0, 0, 0)
+            )
+
+            top_visible = top[3] > 80
+            bottom_visible = bottom[3] > 80
+
+            if top_visible and bottom_visible:
+
+                line.append(
+                    "▀",
+                    style=(
+                        f"rgb({top[0]},{top[1]},{top[2]}) "
+                        f"on rgb({bottom[0]},{bottom[1]},{bottom[2]})"
+                    )
+                )
+
+            elif top_visible:
+
+                line.append(
+                    "▀",
+                    style=f"rgb({top[0]},{top[1]},{top[2]})"
+                )
+
+            elif bottom_visible:
+
+                line.append(
+                    "▄",
+                    style=f"rgb({bottom[0]},{bottom[1]},{bottom[2]})"
+                )
+
+            else:
+
+                line.append(" ")
+
+        rows.append(line)
+
+    return rows
+
+
+# ==========================================
 # BANNER
 # ==========================================
 
@@ -181,22 +267,27 @@ def banner():
         "██████╗  █████╗ ███████╗██╗ ██████╗  █████╗ ██████╗ ██████╗\n",
         style="bold green"
     )
+
     title.append(
         "██╔══██╗██╔══██╗╚══███╔╝██║██╔════╝ ██╔══██╗██╔══██╗██╔══██╗\n",
         style="bold cyan"
     )
+
     title.append(
         "██████╔╝███████║  ███╔╝ ██║██║  ███╗███████║██████╔╝██████╔╝\n",
         style="bold blue"
     )
+
     title.append(
         "██╔══██╗██╔══██║ ███╔╝  ██║██║   ██║██╔══██║██╔══██╗██╔══██╗\n",
         style="bold green"
     )
+
     title.append(
         "██████╔╝██║  ██║███████╗██║╚██████╔╝██║  ██║██║  ██║██║  ██║\n",
         style="bold cyan"
     )
+
     title.append(
         "╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝\n",
         style="bold blue"
@@ -205,7 +296,51 @@ def banner():
     title.append("\n       UPI QR CODE GENERATOR\n", style="bold white")
     title.append("              BaziGarr\n", style="bold cyan")
 
-    console.print(Panel(title, border_style="bright_blue"))
+    # Load original PNG logos
+    github_rows = terminal_logo("github.png")
+    instagram_rows = terminal_logo("instagram.png")
+
+    # Social details
+    for i in range(len(github_rows)):
+
+        line = Text()
+
+        # Keep the columns aligned vertically
+        if i == 1:
+            line.append("DEVELOPER - ", style="bold cyan")
+        else:
+            line.append(" " * len("DEVELOPER - "))
+
+        line.append_text(github_rows[i])
+
+        if i == 1:
+            line.append(
+                f"  {GITHUB_USERNAME}    ",
+                style="bold white"
+            )
+        else:
+            line.append(
+                " " * (len(GITHUB_USERNAME) + 6)
+            )
+
+        line.append_text(instagram_rows[i])
+
+        if i == 1:
+            line.append(
+                f"  {INSTAGRAM_USERNAME}",
+                style="bold white"
+            )
+
+        title.append_text(line)
+        title.append("\n")
+
+    console.print(
+        Panel(
+            Align.center(title),
+            border_style="bright_blue",
+            expand=True
+        )
+    )
 
 
 # ==========================================
@@ -216,7 +351,9 @@ def check_logos():
 
     missing = []
 
-    for filename in LOGO_FILES:
+    all_logos = LOGO_FILES + SOCIAL_LOGO_FILES
+
+    for filename in all_logos:
 
         path = os.path.join(BASE_DIR, filename)
 
@@ -227,6 +364,7 @@ def check_logos():
         try:
             with Image.open(path) as image:
                 image.verify()
+
         except Exception:
             missing.append(filename)
 
@@ -235,7 +373,9 @@ def check_logos():
         console.print("\n[bold red]LOGO FILE ERROR![/bold red]")
 
         for filename in missing:
-            console.print(f"[red]Missing/Invalid: {filename}[/red]")
+            console.print(
+                f"[red]Missing/Invalid: {filename}[/red]"
+            )
 
         return False
 
@@ -286,10 +426,13 @@ def terminal_preview(qr):
 
             if top and bottom:
                 line.append("▀", style=f"{hex_color} on {hex_color}")
+
             elif top:
                 line.append("▀", style=f"{hex_color} on #000000")
+
             elif bottom:
                 line.append("▀", style=f"#000000 on {hex_color}")
+
             else:
                 line.append(" ")
 
@@ -326,7 +469,6 @@ def create_qr(upi_id):
 
     width, height = qr_image.size
 
-    # Apply horizontal GREEN -> CYAN -> BLUE gradient
     for x in range(width):
 
         color = gradient(GREEN, CYAN, BLUE, width, x)
@@ -359,7 +501,6 @@ def trim_logo(logo):
 
             r, g, b, a = pixels[x, y]
 
-            # Ignore transparent and near-white background
             if a > 20 and (r < 245 or g < 245 or b < 245):
                 mask_pixels[x, y] = 255
 
@@ -372,7 +513,7 @@ def trim_logo(logo):
 
 
 # ==========================================
-# LOAD ORIGINAL LOGOS
+# LOAD ORIGINAL PAYMENT LOGOS
 # ==========================================
 
 def load_payment_logos():
@@ -390,7 +531,6 @@ def load_payment_logos():
         if logo.width <= 0 or logo.height <= 0:
             raise ValueError(f"Invalid logo image: {filename}")
 
-        # All logos get the same visible height
         ratio = LOGO_HEIGHT / logo.height
 
         new_width = max(1, int(logo.width * ratio))
@@ -406,7 +546,7 @@ def load_payment_logos():
 
 
 # ==========================================
-# ADD LOGOS BELOW QR
+# ADD PAYMENT LOGOS BELOW QR
 # ==========================================
 
 def add_payment_logos(canvas, logos):
@@ -436,19 +576,9 @@ def add_payment_logos(canvas, logos):
 
 def create_final_image(upi_id, qr_image):
 
-    # --------------------------------------
-    # LOAD FONTS
-    # --------------------------------------
-
-    # Bold serif heading like reference
     heading_font = load_font(72, serif=True)
 
-    # Small bold UPI ID
     upi_font = load_font(25)
-
-    # --------------------------------------
-    # RESIZE QR
-    # --------------------------------------
 
     ratio = QR_TARGET_WIDTH / qr_image.width
 
@@ -459,25 +589,13 @@ def create_final_image(upi_id, qr_image):
         Image.Resampling.LANCZOS
     )
 
-    # --------------------------------------
-    # LOAD LOGOS
-    # --------------------------------------
-
     logos = load_payment_logos()
-
-    # --------------------------------------
-    # CREATE WHITE CANVAS
-    # --------------------------------------
 
     canvas = Image.new(
         "RGBA",
         (CANVAS_WIDTH, CANVAS_HEIGHT),
         (255, 255, 255, 255)
     )
-
-    # --------------------------------------
-    # PLACE LARGE QR FIRST
-    # --------------------------------------
 
     qr_x = (CANVAS_WIDTH - QR_TARGET_WIDTH) // 2
 
@@ -487,10 +605,6 @@ def create_final_image(upi_id, qr_image):
         qr_image.convert("RGBA"),
         (qr_x, qr_y)
     )
-
-    # --------------------------------------
-    # DRAW HEADING
-    # --------------------------------------
 
     draw = ImageDraw.Draw(canvas)
 
@@ -504,10 +618,6 @@ def create_final_image(upi_id, qr_image):
         CANVAS_WIDTH
     )
 
-    # --------------------------------------
-    # DRAW DYNAMIC UPI ID
-    # --------------------------------------
-
     upi_text = f"UPI ID : {upi_id}"
 
     draw_centered_text(
@@ -517,10 +627,6 @@ def create_final_image(upi_id, qr_image):
         upi_font,
         CANVAS_WIDTH
     )
-
-    # --------------------------------------
-    # ADD PAYMENT LOGOS
-    # --------------------------------------
 
     add_payment_logos(canvas, logos)
 
@@ -571,14 +677,14 @@ def main():
             )
 
             # Filename: DATE_MONTH_HOUR-MINUTE
-            # Filename is NOT printed inside the image.
+            # Filename is not printed inside the image.
 
             filename = (
                 f"BAZIGAR_UPI_"
                 f"{datetime.now().strftime('%d_%m_%H-%M')}.png"
             )
 
-                        console.print(
+            console.print(
                 "\n[bold yellow]SAVE THIS FILE : [/bold yellow]"
                 "[bold magenta]Y/N [/bold magenta]"
                 "[bold cyan]>>> [/bold cyan]",
@@ -606,7 +712,10 @@ def main():
                 )
 
                 console.print(f"[cyan]FILE : {filename}[/cyan]")
-                console.print(f"[bold magenta]LOCATION : {save_path}[/bold magenta]")
+
+                console.print(
+                    f"[bold magenta]LOCATION : {save_path}[/bold magenta]"
+                )
 
                 console.print(
                     "[red]Same-minute filenames can overwrite.[/red]"
