@@ -67,39 +67,16 @@ python upi_qr.py
 ---
 
 🐉 Kali Linux Installation
-
-STEP 01 — Update system packages
-
+```
 sudo apt update
-
-STEP 02 — Install Python, Git and virtual environment
-
 sudo apt install python3 python3-venv python3-pip git -y
-
-STEP 03 — Clone the repository
-
 git clone https://github.com/hckrr-bazigarr/UPI-QR-GENERETOR.git
-
-STEP 04 — Open the project directory
-
 cd UPI-QR-GENERETOR
-
-STEP 05 — Create a virtual environment
-
 python3 -m venv venv
-
-STEP 06 — Activate the virtual environment
-
 source venv/bin/activate
-
-STEP 07 — Install required Python libraries
-
 pip install -r requirements.txt
-
-STEP 08 — Launch the generator
-
 python3 upi_qr.py
-
+```
 <text color="success" weight="semibold">✓ Kali Linux installation complete!</text>
 
 ---
