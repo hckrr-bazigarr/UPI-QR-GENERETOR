@@ -580,12 +580,12 @@ def main():
 
             console.print(
     "\n[bold yellow]SAVE THIS FILE : [/bold yellow]"
-    "[bold magenta]Y/N[/bold magenta]"
-            )
+    "[bold magenta]Y/N [/bold magenta]"
+    "[bold cyan]>>> [/bold cyan]",
+    end=""
+)
 
-            choice = console.input(
-                "[bold cyan]>>> [/bold cyan]"
-            ).strip().lower()
+choice = console.input().strip().lower()
 
             if choice == "y":
 
