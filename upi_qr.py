@@ -1,4 +1,3 @@
-
 import os
 import re
 from datetime import datetime
@@ -14,6 +13,7 @@ from rich.console import Console
 from rich.text import Text
 from rich.panel import Panel
 
+
 console = Console()
 
 # ==========================================
@@ -26,25 +26,22 @@ GREEN = (0, 255, 100)
 CYAN = (0, 220, 255)
 BLUE = (0, 100, 255)
 
-LOGOS = {
-    "phonepe": "phonepe.png",
-    "googlepay": "googlepay.png",
-    "paytm": "paytm.png"
-}
+LOGO_FILES = [
+    "phonepe.png",
+    "googlepay.png",
+    "paytm.png"
+]
 
 ANDROID_DIR = "/storage/emulated/0/Pictures/UPI_QR"
 
-if (
-    os.path.isdir("/storage/emulated/0")
-    and os.access("/storage/emulated/0", os.W_OK)
-):
+if os.path.isdir("/storage/emulated/0"):
     SAVE_DIR = ANDROID_DIR
 else:
     SAVE_DIR = os.path.expanduser("~/Pictures/UPI_QR")
 
 
 # ==========================================
-# GRADIENT FUNCTION
+# GRADIENT
 # ==========================================
 
 def gradient(start, middle, end, total, position):
@@ -71,20 +68,19 @@ def gradient(start, middle, end, total, position):
 # FONT LOADER
 # ==========================================
 
-def load_font(size, bold=False, serif=False):
+def load_font(size, serif=False):
 
-    if serif:
-        fonts = ["DejaVuSerif-Bold.ttf"]
-    elif bold:
-        fonts = ["DejaVuSans-Bold.ttf"]
-    else:
-        fonts = ["DejaVuSans.ttf"]
+    fonts = (
+        ["DejaVuSerif-Bold.ttf"]
+        if serif
+        else ["DejaVuSans-Bold.ttf", "DejaVuSans.ttf"]
+    )
 
-    for font_name in fonts:
+    for name in fonts:
         try:
-            return ImageFont.truetype(font_name, size)
+            return ImageFont.truetype(name, size)
         except OSError:
-            continue
+            pass
 
     return ImageFont.load_default()
 
@@ -129,14 +125,14 @@ def banner():
 
 
 # ==========================================
-# CHECK LOGO FILES
+# CHECK LOGOS
 # ==========================================
 
 def check_logos():
 
     missing = []
 
-    for name, filename in LOGOS.items():
+    for filename in LOGO_FILES:
 
         path = os.path.join(BASE_DIR, filename)
 
@@ -152,10 +148,10 @@ def check_logos():
 
     if missing:
 
-        console.print("\n[bold red]LOGO FILES MISSING OR INVALID![/bold red]")
+        console.print("\n[bold red]LOGO FILE ERROR![/bold red]")
 
         for filename in missing:
-            console.print(f"[red]- {filename}[/red]")
+            console.print(f"[red]Missing/Invalid: {filename}[/red]")
 
         return False
 
@@ -230,7 +226,7 @@ def create_qr(upi_id):
     qr = qrcode.QRCode(
         version=None,
         error_correction=ERROR_CORRECT_H,
-        box_size=14,
+        box_size=16,
         border=4
     )
 
@@ -264,26 +260,34 @@ def create_qr(upi_id):
 
 def load_payment_logos():
 
-    logo_settings = [
-        ("phonepe", 190),
-        ("googlepay", 155),
-        ("paytm", 165)
-    ]
-
     prepared = []
 
-    for name, target_width in logo_settings:
+    # Same visible height for all logos.
+    TARGET_HEIGHT = 55
+    MAX_WIDTH = 210
 
-        path = os.path.join(BASE_DIR, LOGOS[name])
+    for filename in LOGO_FILES:
+
+        path = os.path.join(BASE_DIR, filename)
 
         logo = Image.open(path).convert("RGBA")
 
-        ratio = target_width / logo.width
+        ratio = TARGET_HEIGHT / logo.height
 
-        target_height = int(logo.height * ratio)
+        new_width = int(logo.width * ratio)
+
+        if new_width > MAX_WIDTH:
+
+            ratio = MAX_WIDTH / logo.width
+
+            new_width = MAX_WIDTH
+            target_height = int(logo.height * ratio)
+
+        else:
+            target_height = TARGET_HEIGHT
 
         logo = logo.resize(
-            (target_width, target_height),
+            (new_width, target_height),
             Image.Resampling.LANCZOS
         )
 
@@ -298,47 +302,70 @@ def load_payment_logos():
 
 def add_payment_logos(canvas, logos):
 
-    gap = 28
+    gap = 30
 
-    total_width = sum(logo.width for logo in logos)
-    total_width += gap * (len(logos) - 1)
+    total_width = (
+        sum(logo.width for logo in logos)
+        + gap * (len(logos) - 1)
+    )
 
-    x = (canvas.width - total_width) // 2
+    start_x = (canvas.width - total_width) // 2
+
+    logo_y = canvas.height - 100
 
     for logo in logos:
 
-        y = canvas.height - 35 - logo.height
+        # Center each logo vertically
+        y = logo_y + (55 - logo.height) // 2
 
-        canvas.alpha_composite(logo, (x, y))
+        canvas.alpha_composite(
+            logo,
+            (start_x, y)
+        )
 
-        x += logo.width + gap
+        start_x += logo.width + gap
 
 
 # ==========================================
-# CREATE FINAL IMAGE
+# FINAL IMAGE DESIGN
 # ==========================================
 
 def create_final_image(upi_id, qr_image):
 
-    heading_font = load_font(76, bold=True, serif=True)
-    upi_font = load_font(31, bold=True)
+    # Reference-style heading
+    heading_font = load_font(76, serif=True)
 
-    padding = 55
-    qr_y = 175
-    logo_area = 145
+    # Small UPI ID
+    upi_font = load_font(27)
 
+    # QR dimensions
+    QR_TARGET_WIDTH = 940
+
+    ratio = QR_TARGET_WIDTH / qr_image.width
+
+    qr_height = int(qr_image.height * ratio)
+
+    qr_image = qr_image.resize(
+        (QR_TARGET_WIDTH, qr_height),
+        Image.Resampling.LANCZOS
+    )
+
+    # Original logos
     logos = load_payment_logos()
 
-    canvas_width = max(
-        qr_image.width + padding * 2,
-        950
-    )
+    # Canvas dimensions
+    canvas_width = 1220
+
+    heading_y = 5
+    upi_y = 86
+    qr_y = 140
+
+    logo_area = 115
 
     canvas_height = (
         qr_y
-        + qr_image.height
+        + qr_height
         + logo_area
-        + 35
     )
 
     canvas = Image.new(
@@ -349,7 +376,9 @@ def create_final_image(upi_id, qr_image):
 
     draw = ImageDraw.Draw(canvas)
 
-    # SCAN & PAY HEADING
+    # --------------------------------------
+    # LARGE SCAN & PAY HEADING
+    # --------------------------------------
 
     heading = "Scan & Pay"
 
@@ -364,13 +393,15 @@ def create_final_image(upi_id, qr_image):
     heading_x = (canvas_width - heading_width) // 2
 
     draw.text(
-        (heading_x, 8),
+        (heading_x, heading_y),
         heading,
         font=heading_font,
-        fill="black"
+        fill=(0, 0, 0)
     )
 
-    # DYNAMIC UPI ID
+    # --------------------------------------
+    # SMALL DYNAMIC UPI ID
+    # --------------------------------------
 
     upi_text = f"UPI ID : {upi_id}"
 
@@ -385,22 +416,26 @@ def create_final_image(upi_id, qr_image):
     upi_x = (canvas_width - upi_width) // 2
 
     draw.text(
-        (upi_x, 105),
+        (upi_x, upi_y),
         upi_text,
         font=upi_font,
-        fill="black"
+        fill=(0, 0, 0)
     )
 
-    # CENTER QR CODE
+    # --------------------------------------
+    # LARGE CENTERED QR
+    # --------------------------------------
 
-    qr_x = (canvas_width - qr_image.width) // 2
+    qr_x = (canvas_width - QR_TARGET_WIDTH) // 2
 
     canvas.alpha_composite(
         qr_image.convert("RGBA"),
         (qr_x, qr_y)
     )
 
-    # ORIGINAL PAYMENT LOGOS
+    # --------------------------------------
+    # THREE ORIGINAL LOGOS
+    # --------------------------------------
 
     add_payment_logos(canvas, logos)
 
@@ -450,7 +485,8 @@ def main():
                 qr_image
             )
 
-            # FILENAME ONLY, NOT PRINTED IN IMAGE
+            # DATE + MONTH + HOURS + MINUTES
+            # Filename is NOT printed inside the QR image.
 
             filename = (
                 f"BAZIGAR_UPI_"
@@ -474,7 +510,10 @@ def main():
                     filename
                 )
 
-                final_image.save(save_path, format="PNG")
+                final_image.save(
+                    save_path,
+                    format="PNG"
+                )
 
                 console.print(
                     "\n[bold green]QR CODE SAVED SUCCESSFULLY![/bold green]"
@@ -482,6 +521,10 @@ def main():
 
                 console.print(f"[cyan]FILE : {filename}[/cyan]")
                 console.print(f"[cyan]LOCATION : {save_path}[/cyan]")
+
+                console.print(
+                    "[yellow]Remember: same-minute filenames can overwrite.[/yellow]"
+                )
 
             elif choice == "n":
 
