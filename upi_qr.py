@@ -1,3 +1,4 @@
+
 import os
 import re
 from datetime import datetime
@@ -172,19 +173,6 @@ def draw_centered_text(draw, text, y, font, canvas_width):
 
 
 # ==========================================
-# NERD FONT DETECTION
-# ==========================================
-
-def nerd_font_available():
-
-    termux_font = os.path.expanduser(
-        "~/.termux/font.ttf"
-    )
-
-    return os.path.isfile(termux_font)
-
-
-# ==========================================
 # BANNER
 # ==========================================
 
@@ -228,35 +216,20 @@ def banner():
     )
 
     title.append("\n")
-    title.append("DEVELOPER - ", style="bold cyan")
 
-    if nerd_font_available():
+    title.append("GitHub: ", style="bold cyan")
+    title.append(
+        GITHUB_USERNAME,
+        style="cyan"
+    )
 
-        title.append("\uf09b ", style="bold white")
-        title.append(
-            GITHUB_USERNAME + "    ",
-            style="bold white"
-        )
+    title.append("    ")
 
-        title.append("\uf16d ", style="bold magenta")
-        title.append(
-            INSTAGRAM_USERNAME,
-            style="bold white"
-        )
-
-    else:
-
-        title.append("GitHub: ", style="bold white")
-        title.append(
-            GITHUB_USERNAME + "    ",
-            style="bold white"
-        )
-
-        title.append("Instagram: ", style="bold magenta")
-        title.append(
-            INSTAGRAM_USERNAME,
-            style="bold white"
-        )
+    title.append("Instagram: ", style="bold magenta")
+    title.append(
+        INSTAGRAM_USERNAME,
+        style="magenta"
+    )
 
     console.print(
         Panel(
