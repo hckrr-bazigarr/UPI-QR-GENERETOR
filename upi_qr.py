@@ -16,15 +16,27 @@ from rich.panel import Panel
 
 console = Console()
 
+# ==========================================
+# CONFIGURATION
+# ==========================================
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 GREEN = (0, 255, 100)
 CYAN = (0, 220, 255)
 BLUE = (0, 100, 255)
 
-# SAVE DIRECTORY
+LOGOS = {
+    "phonepe": "phonepe.png",
+    "googlepay": "googlepay.png",
+    "paytm": "paytm.png"
+}
+
 ANDROID_DIR = "/storage/emulated/0/Pictures/UPI_QR"
 
-if os.path.isdir("/storage/emulated/0") and os.access(
-    "/storage/emulated/0", os.W_OK
+if (
+    os.path.isdir("/storage/emulated/0")
+    and os.access("/storage/emulated/0", os.W_OK)
 ):
     SAVE_DIR = ANDROID_DIR
 else:
@@ -53,6 +65,28 @@ def gradient(start, middle, end, total, position):
         int(first[i] + (second[i] - first[i]) * ratio)
         for i in range(3)
     )
+
+
+# ==========================================
+# FONT LOADER
+# ==========================================
+
+def load_font(size, bold=False, serif=False):
+
+    if serif:
+        fonts = ["DejaVuSerif-Bold.ttf"]
+    elif bold:
+        fonts = ["DejaVuSans-Bold.ttf"]
+    else:
+        fonts = ["DejaVuSans.ttf"]
+
+    for font_name in fonts:
+        try:
+            return ImageFont.truetype(font_name, size)
+        except OSError:
+            continue
+
+    return ImageFont.load_default()
 
 
 # ==========================================
@@ -88,10 +122,44 @@ def banner():
         style="bold blue"
     )
 
-    title.append("\n       UPI QR CODE GENERATOR\n", style="bold bright_white")
+    title.append("\n       UPI QR CODE GENERATOR\n", style="bold white")
     title.append("              BaziGarr\n", style="bold cyan")
 
     console.print(Panel(title, border_style="bright_blue"))
+
+
+# ==========================================
+# CHECK LOGO FILES
+# ==========================================
+
+def check_logos():
+
+    missing = []
+
+    for name, filename in LOGOS.items():
+
+        path = os.path.join(BASE_DIR, filename)
+
+        if not os.path.isfile(path):
+            missing.append(filename)
+            continue
+
+        try:
+            with Image.open(path) as image:
+                image.verify()
+        except Exception:
+            missing.append(filename)
+
+    if missing:
+
+        console.print("\n[bold red]LOGO FILES MISSING OR INVALID![/bold red]")
+
+        for filename in missing:
+            console.print(f"[red]- {filename}[/red]")
+
+        return False
+
+    return True
 
 
 # ==========================================
@@ -133,6 +201,7 @@ def terminal_preview(qr):
             )
 
             color = gradient(GREEN, CYAN, BLUE, width, x)
+
             hex_color = "#{:02X}{:02X}{:02X}".format(*color)
 
             if top and bottom:
@@ -148,7 +217,7 @@ def terminal_preview(qr):
 
 
 # ==========================================
-# CREATE QR IMAGE
+# CREATE QR CODE
 # ==========================================
 
 def create_qr(upi_id):
@@ -161,7 +230,7 @@ def create_qr(upi_id):
     qr = qrcode.QRCode(
         version=None,
         error_correction=ERROR_CORRECT_H,
-        box_size=12,
+        box_size=14,
         border=4
     )
 
@@ -174,9 +243,9 @@ def create_qr(upi_id):
     ).convert("RGB")
 
     pixels = qr_image.load()
+
     width, height = qr_image.size
 
-    # APPLY GRADIENT
     for x in range(width):
 
         color = gradient(GREEN, CYAN, BLUE, width, x)
@@ -186,64 +255,156 @@ def create_qr(upi_id):
             if min(pixels[x, y]) < 128:
                 pixels[x, y] = color
 
-    # ======================================
-    # FILENAME: DATE_MONTH_HOUR_MINUTE
-    # ======================================
+    return qr, qr_image
 
-    filename = f"BAZIGAR_UPI_{datetime.now().strftime('%d_%m_%H-%M')}.png"
 
-    # ======================================
-    # ADD FILENAME CAPTION
-    # ======================================
+# ==========================================
+# LOAD ORIGINAL LOGOS
+# ==========================================
 
-    try:
-        font = ImageFont.truetype("DejaVuSans.ttf", 22)
-    except OSError:
-        font = ImageFont.load_default()
+def load_payment_logos():
 
-    padding = 20
-    caption_height = 55
+    logo_settings = [
+        ("phonepe", 190),
+        ("googlepay", 155),
+        ("paytm", 165)
+    ]
 
-    final_image = Image.new(
-        "RGB",
-        (width + padding * 2, height + caption_height + padding),
-        "white"
+    prepared = []
+
+    for name, target_width in logo_settings:
+
+        path = os.path.join(BASE_DIR, LOGOS[name])
+
+        logo = Image.open(path).convert("RGBA")
+
+        ratio = target_width / logo.width
+
+        target_height = int(logo.height * ratio)
+
+        logo = logo.resize(
+            (target_width, target_height),
+            Image.Resampling.LANCZOS
+        )
+
+        prepared.append(logo)
+
+    return prepared
+
+
+# ==========================================
+# ADD LOGOS BELOW QR
+# ==========================================
+
+def add_payment_logos(canvas, logos):
+
+    gap = 28
+
+    total_width = sum(logo.width for logo in logos)
+    total_width += gap * (len(logos) - 1)
+
+    x = (canvas.width - total_width) // 2
+
+    for logo in logos:
+
+        y = canvas.height - 35 - logo.height
+
+        canvas.alpha_composite(logo, (x, y))
+
+        x += logo.width + gap
+
+
+# ==========================================
+# CREATE FINAL IMAGE
+# ==========================================
+
+def create_final_image(upi_id, qr_image):
+
+    heading_font = load_font(76, bold=True, serif=True)
+    upi_font = load_font(31, bold=True)
+
+    padding = 55
+    qr_y = 175
+    logo_area = 145
+
+    logos = load_payment_logos()
+
+    canvas_width = max(
+        qr_image.width + padding * 2,
+        950
     )
 
-    final_image.paste(qr_image, (padding, padding))
+    canvas_height = (
+        qr_y
+        + qr_image.height
+        + logo_area
+        + 35
+    )
 
-    draw = ImageDraw.Draw(final_image)
+    canvas = Image.new(
+        "RGBA",
+        (canvas_width, canvas_height),
+        (255, 255, 255, 255)
+    )
 
-    bbox = draw.textbbox((0, 0), filename, font=font)
-    text_width = bbox[2] - bbox[0]
+    draw = ImageDraw.Draw(canvas)
 
-    text_x = (final_image.width - text_width) // 2
-    text_y = height + padding + 12
+    # SCAN & PAY HEADING
 
-    for character in filename:
+    heading = "Scan & Pay"
 
-        color = gradient(
-            GREEN,
-            CYAN,
-            BLUE,
-            len(filename),
-            len(filename) - len(filename)
-        )
+    bbox = draw.textbbox(
+        (0, 0),
+        heading,
+        font=heading_font
+    )
 
-        draw.text(
-            (text_x, text_y),
-            character,
-            font=font,
-            fill=color
-        )
+    heading_width = bbox[2] - bbox[0]
 
-        char_width = draw.textbbox(
-            (0, 0), character, font=font
-        )[2]
+    heading_x = (canvas_width - heading_width) // 2
 
-        text_x += char_width
+    draw.text(
+        (heading_x, 8),
+        heading,
+        font=heading_font,
+        fill="black"
+    )
 
-    return qr, final_image, filename
+    # DYNAMIC UPI ID
+
+    upi_text = f"UPI ID : {upi_id}"
+
+    bbox = draw.textbbox(
+        (0, 0),
+        upi_text,
+        font=upi_font
+    )
+
+    upi_width = bbox[2] - bbox[0]
+
+    upi_x = (canvas_width - upi_width) // 2
+
+    draw.text(
+        (upi_x, 105),
+        upi_text,
+        font=upi_font,
+        fill="black"
+    )
+
+    # CENTER QR CODE
+
+    qr_x = (canvas_width - qr_image.width) // 2
+
+    canvas.alpha_composite(
+        qr_image.convert("RGBA"),
+        (qr_x, qr_y)
+    )
+
+    # ORIGINAL PAYMENT LOGOS
+
+    add_payment_logos(canvas, logos)
+
+    return canvas.convert("RGB")
 
 
 # ==========================================
@@ -255,35 +416,63 @@ def main():
     while True:
 
         os.system("clear")
+
         banner()
 
-        console.print("[bold yellow]ENTER UPI ID[/bold yellow]\n")
+        if not check_logos():
 
-        upi_id = console.input("[bold cyan]UPI ID : [/bold cyan]").strip()
+            input("\nPress Enter to exit...")
+            break
+
+        console.print("\n[bold yellow]ENTER UPI ID[/bold yellow]\n")
+
+        upi_id = console.input(
+            "[bold cyan]UPI ID : [/bold cyan]"
+        ).strip()
 
         if not valid_upi(upi_id):
 
-            console.print("\n[bold red]INVALID UPI ID![/bold red]")
+            console.print(
+                "\n[bold red]INVALID UPI ID![/bold red]"
+            )
+
             input("\nPress Enter to continue...")
             continue
 
         try:
 
-            qr, final_image, filename = create_qr(upi_id)
+            qr, qr_image = create_qr(upi_id)
 
             terminal_preview(qr)
+
+            final_image = create_final_image(
+                upi_id,
+                qr_image
+            )
+
+            # FILENAME ONLY, NOT PRINTED IN IMAGE
+
+            filename = (
+                f"BAZIGAR_UPI_"
+                f"{datetime.now().strftime('%d_%m_%H-%M')}.png"
+            )
 
             console.print(
                 "\n[bold yellow]SAVE THIS FILE : Y/N[/bold yellow]"
             )
 
-            choice = console.input("[bold cyan]>>> [/bold cyan]").strip().lower()
+            choice = console.input(
+                "[bold cyan]>>> [/bold cyan]"
+            ).strip().lower()
 
             if choice == "y":
 
                 os.makedirs(SAVE_DIR, exist_ok=True)
 
-                save_path = os.path.join(SAVE_DIR, filename)
+                save_path = os.path.join(
+                    SAVE_DIR,
+                    filename
+                )
 
                 final_image.save(save_path, format="PNG")
 
@@ -308,22 +497,34 @@ def main():
 
         except Exception as error:
 
-            console.print(f"\n[bold red]ERROR: {error}[/bold red]")
+            console.print(
+                f"\n[bold red]ERROR: {error}[/bold red]"
+            )
 
         console.print("\n[bold cyan]1. Next UPI[/bold cyan]")
         console.print("[bold cyan]2. Exit[/bold cyan]")
 
-        option = console.input("\n[bold yellow]SELECT : [/bold yellow]").strip()
+        option = console.input(
+            "\n[bold yellow]SELECT : [/bold yellow]"
+        ).strip()
 
         if option == "1":
             continue
 
         elif option == "2":
-            console.print("\n[bold red]THANKS FOR USING BaziGarr UPI QR GENERATOR ![/bold red]")
+
+            console.print(
+                "\n[bold green]THANK YOU! BaziGarr[/bold green]"
+            )
+
             break
 
         else:
-            console.print("\n[bold red]INVALID OPTION![/bold red]")
+
+            console.print(
+                "\n[bold red]INVALID OPTION![/bold red]"
+            )
+
             input("Press Enter to continue...")
 
 
@@ -333,4 +534,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-            
+    
