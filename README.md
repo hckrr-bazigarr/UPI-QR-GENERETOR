@@ -1,7 +1,7 @@
 BaziGarr UPI QR Code Generator
 
 <p align="center">
-  <strong>A Simple, Stylish and Customizable UPI QR Code Generator</strong>
+  <strong>A Gradient-Style UPI QR Code Generator for Termux & Kali Linux</strong>
 </p><p align="center">
   <img src="https://img.shields.io/badge/Python-3.x-blue?style=for-the-badge&logo=python&logoColor=white">
   <img src="https://img.shields.io/badge/Platform-Termux%20%7C%20Kali%20Linux-green?style=for-the-badge">
@@ -10,102 +10,120 @@ BaziGarr UPI QR Code Generator
 
 About
 
-BaziGarr UPI QR Code Generator is a Python-based tool that creates customized UPI payment QR codes with a clean design and colorful gradient modules.
+BaziGarr UPI QR Code Generator is a Python-based tool designed to generate customized UPI payment QR codes with a beautiful green-to-cyan-to-blue gradient design.
 
-It is designed to run on both Termux (Android) and Kali Linux.
+It features a clean terminal interface, rounded QR modules, payment application logos and automatic image saving.
+
+Designed for Termux (Android) and Kali Linux users.
 
 Features
 
-- Generate UPI payment QR codes.
-- Custom "Scan & Pay" heading.
-- Display your UPI ID below the heading.
-- Green, cyan and blue gradient QR modules.
+- Generate UPI payment QR codes instantly.
+- Green, cyan and blue gradient QR design.
 - Rounded QR code modules.
+- Custom UPI ID support.
+- Custom Scan & Pay heading.
 - PhonePe, Google Pay and Paytm logos.
-- Automatic PNG image generation.
+- Terminal QR code preview.
+- Save QR codes as PNG images.
 - Automatic date and time-based filenames.
+- Automatic output directory creation.
 - Supports Termux and Kali Linux.
+- Simple interactive terminal interface.
 
 Preview
 
-The generated QR image includes:
+The generated QR code image includes:
 
-- Scan & Pay heading
-- UPI ID
-- Gradient QR code
-- PhonePe, Google Pay and Paytm logos
+- Scan & Pay heading.
+- UPI ID displayed below the heading.
+- Large gradient QR code.
+- PhonePe, Google Pay and Paytm logos.
+- Clean white background.
 
-Requirements
+---
 
-- Python 3
-- Git
-- Internet connection for installation
-- Required Python packages
+🚀 Installation & Setup
 
-Project Structure
+<blockquote>
+  <strong>Choose your platform and follow the installation steps below.</strong>
+  <br>
+  Each command has its own code block so you can copy it directly.
+</blockquote>📱 Termux Installation (Android)
 
-BaziGarr-UPI-QR/
-│
-├── upi_qr.py
-├── requirements.txt
-├── install.sh
-├── phonepe.png
-├── googlepay.png
-└── paytm.png
-
-Installation
-
-Termux (Android)
-
-1. Update packages
+STEP 01 — Update Termux packages
 
 pkg update && pkg upgrade -y
 
-2. Install Python and Git
+STEP 02 — Install Python and Git
 
 pkg install python git -y
 
-3. Allow storage access
+STEP 03 — Allow storage permission
 
 termux-setup-storage
 
-4. Install Python requirements
+STEP 04 — Clone the repository
+
+git clone https://github.com/hckrr-bazigarr/UPI-QR-GENERETOR.git
+
+STEP 05 — Open the project directory
+
+cd UPI-QR-GENERETOR
+
+STEP 06 — Install required Python libraries
 
 pip install -r requirements.txt
 
-5. Run the generator
+STEP 07 — Launch the generator
 
 python upi_qr.py
 
-Kali Linux
+<text> <strong> <text color="success" inline>✓</text> Termux installation complete!</strong> </text>
 
-1. Update packages
+---
+
+🐉 Kali Linux Installation
+
+STEP 01 — Update system packages
 
 sudo apt update
 
-2. Install Python, Git and venv
+STEP 02 — Install Python, Git and virtual environment
 
 sudo apt install python3 python3-venv python3-pip git -y
 
-3. Create a virtual environment
+STEP 03 — Clone the repository
+
+git clone https://github.com/hckrr-bazigarr/UPI-QR-GENERETOR.git
+
+STEP 04 — Open the project directory
+
+cd UPI-QR-GENERETOR
+
+STEP 05 — Create a virtual environment
 
 python3 -m venv venv
 
-4. Activate the virtual environment
+STEP 06 — Activate the virtual environment
 
 source venv/bin/activate
 
-5. Install Python requirements
+STEP 07 — Install required Python libraries
 
 pip install -r requirements.txt
 
-6. Run the generator
+STEP 08 — Launch the generator
 
 python3 upi_qr.py
 
-Requirements File
+<text color="success" weight="semibold">✓ Kali Linux installation complete!</text>
 
-The "requirements.txt" file contains:
+---
+
+Python Requirements
+
+The project uses the following Python libraries:
 
 qrcode[pil]
 Pillow
@@ -113,32 +131,28 @@ rich
 
 Usage
 
-1. Start the script.
-2. Enter your UPI ID when prompted.
-3. The tool generates your UPI QR code.
-4. The generated image is saved automatically.
+1. Start the Python program.
+2. Enter your UPI ID.
+3. The generator creates your customized QR code.
+4. Preview the QR code in your terminal.
+5. Choose "Y" to save the generated image or "N" to skip.
+6. Select "1" to generate another QR code or "2" to exit.
 
 Output Location
 
-Termux:
+Termux (Android)
 
 /storage/emulated/0/Pictures/UPI_QR/
 
-Kali Linux:
+Kali Linux
 
 ~/Pictures/UPI_QR/
 
 Output Filename
 
-Generated images use this naming format:
-
 BAZIGAR_UPI_DD_MM_HH-MM.png
 
-Disclaimer
-
-This project is intended for legitimate UPI QR code generation. Always verify your UPI ID before sharing the generated QR code.
-
----
+The filename includes the date, month and time of generation.
 
 Developer
 
@@ -146,14 +160,23 @@ Developer
   <strong>Developed by BaziGarr</strong>
 </p><p align="center">
   <a href="https://github.com/hckrr-bazigarr">
-    <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white">
+    <img src="https://img.shields.io/badge/GitHub-hckrr--bazigarr-181717?style=for-the-badge&logo=github&logoColor=white">
   </a>
-  <strong>hckrr-bazigarr</strong>
 </p><p align="center">
   <a href="https://www.instagram.com/hckr__bazigarr/">
-    <img src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white">
+    <img src="https://img.shields.io/badge/Instagram-hckr__bazigarr-E4405F?style=for-the-badge&logo=instagram&logoColor=white">
   </a>
-  <strong>hckr__bazigarr</strong>
-</p><p align="center">
-  <strong>© BaziGarr | All Rights Reserved</strong>
+</p>---
+
+Disclaimer
+
+This project is intended for educational and personal use.
+
+- Always verify your UPI ID before generating a QR code.
+- Verify payment details before making any transaction.
+- This tool only generates QR codes; it does not process or verify payments.
+- PhonePe, Google Pay and Paytm are trademarks of their respective owners.
+
+<p align="center">
+  <strong>Made with Python by BaziGarr.</strong>
 </p>
