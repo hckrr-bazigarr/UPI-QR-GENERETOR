@@ -51,34 +51,17 @@ The generated QR code image includes:
   Each command has its own code block so you can copy it directly.
 </blockquote>📱 Termux Installation (Android)
 
-STEP 01 — Update Termux packages
+
 ```
 pkg update && pkg upgrade -y
-```
-STEP 02 — Install Python and Git
 
 pkg install python git -y
-
-STEP 03 — Allow storage permission
-
 termux-setup-storage
-
-STEP 04 — Clone the repository
-
 git clone https://github.com/hckrr-bazigarr/UPI-QR-GENERETOR.git
-
-STEP 05 — Open the project directory
-
 cd UPI-QR-GENERETOR
-
-STEP 06 — Install required Python libraries
-
 pip install -r requirements.txt
-
-STEP 07 — Launch the generator
-
 python upi_qr.py
-
+```
 <text> <strong> <text color="success" inline>✓</text> Termux installation complete!</strong> </text>
 
 ---
