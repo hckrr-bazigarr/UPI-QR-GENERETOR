@@ -28,12 +28,14 @@ GREEN = (0, 255, 100)
 CYAN = (0, 220, 255)
 BLUE = (0, 100, 255)
 
+# PAYMENT LOGOS
 LOGO_FILES = [
     "phonepe.png",
     "googlepay.png",
     "paytm.png"
 ]
 
+# SOCIAL MEDIA LOGOS
 SOCIAL_LOGO_FILES = [
     "github.png",
     "instagram.png"
@@ -49,11 +51,14 @@ if os.path.isdir("/storage/emulated/0"):
 else:
     SAVE_DIR = os.path.expanduser("~/Pictures/UPI_QR")
 
+# FINAL IMAGE SIZE
 CANVAS_WIDTH = 1229
 CANVAS_HEIGHT = 1229
 
+# QR SETTINGS
 QR_TARGET_WIDTH = 1070
 
+# PAYMENT LOGO SETTINGS
 LOGO_HEIGHT = 56
 LOGO_GAP = 28
 
@@ -120,6 +125,7 @@ def load_font(size, serif=False):
             "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
         ]
 
+    # Check fonts beside script
     for name in font_names:
 
         path = os.path.join(BASE_DIR, name)
@@ -131,6 +137,7 @@ def load_font(size, serif=False):
             except OSError:
                 pass
 
+    # Check system fonts
     for path in font_paths:
 
         if os.path.isfile(path):
@@ -140,6 +147,7 @@ def load_font(size, serif=False):
             except OSError:
                 pass
 
+    # Pillow font lookup
     for name in font_names:
 
         try:
@@ -173,23 +181,63 @@ def draw_centered_text(draw, text, y, font, canvas_width):
 
 
 # ==========================================
+# CHECK ALL LOGOS
+# ==========================================
+
+def check_logos():
+
+    missing = []
+
+    all_logos = LOGO_FILES + SOCIAL_LOGO_FILES
+
+    for filename in all_logos:
+
+        path = os.path.join(BASE_DIR, filename)
+
+        if not os.path.isfile(path):
+            missing.append(filename)
+            continue
+
+        try:
+
+            with Image.open(path) as image:
+                image.verify()
+
+        except Exception:
+            missing.append(filename)
+
+    if missing:
+
+        console.print("\n[bold red]LOGO FILE ERROR![/bold red]")
+
+        for filename in missing:
+            console.print(
+                f"[red]Missing/Invalid: {filename}[/red]"
+            )
+
+        return False
+
+    return True
+
+
+# ==========================================
 # TERMINAL PNG LOGO RENDERER
 # ==========================================
 
-def terminal_logo(filename, width=6, height=6):
+def terminal_logo(filename, width=24, height=24):
 
     path = os.path.join(BASE_DIR, filename)
 
     with Image.open(path) as source:
-
         logo = source.convert("RGBA")
 
+    # Preserve original aspect ratio
     logo.thumbnail(
         (width, height),
         Image.Resampling.LANCZOS
     )
 
-    # Transparent background
+    # Transparent terminal background
     image = Image.new(
         "RGBA",
         (width, height),
@@ -205,7 +253,7 @@ def terminal_logo(filename, width=6, height=6):
 
     rows = []
 
-    # Two image pixels are rendered in one terminal cell
+    # Two image pixels per terminal cell
     for y in range(0, height, 2):
 
         line = Text()
@@ -213,11 +261,7 @@ def terminal_logo(filename, width=6, height=6):
         for x in range(width):
 
             top = pixels[x, y]
-            bottom = (
-                pixels[x, y + 1]
-                if y + 1 < height
-                else (0, 0, 0, 0)
-            )
+            bottom = pixels[x, y + 1]
 
             top_visible = top[3] > 80
             bottom_visible = bottom[3] > 80
@@ -293,27 +337,36 @@ def banner():
         style="bold blue"
     )
 
-    title.append("\n       UPI QR CODE GENERATOR\n", style="bold white")
-    title.append("              BaziGarr\n", style="bold cyan")
+    # PROJECT TITLE
+    # No extra BaziGarr text underneath
 
-    # Load original PNG logos
+    title.append(
+        "\n       UPI QR CODE GENERATOR\n",
+        style="bold white"
+    )
+
+    # Load original social PNG logos
     github_rows = terminal_logo("github.png")
     instagram_rows = terminal_logo("instagram.png")
 
-    # Social details
+    center = len(github_rows) // 2
+
+    # Developer details
     for i in range(len(github_rows)):
 
         line = Text()
 
-        # Keep the columns aligned vertically
-        if i == 1:
-            line.append("DEVELOPER - ", style="bold cyan")
+        if i == center:
+            line.append(
+                "DEVELOPER - ",
+                style="bold cyan"
+            )
         else:
-            line.append(" " * len("DEVELOPER - "))
+            line.append(" " * 12)
 
         line.append_text(github_rows[i])
 
-        if i == 1:
+        if i == center:
             line.append(
                 f"  {GITHUB_USERNAME}    ",
                 style="bold white"
@@ -325,7 +378,7 @@ def banner():
 
         line.append_text(instagram_rows[i])
 
-        if i == 1:
+        if i == center:
             line.append(
                 f"  {INSTAGRAM_USERNAME}",
                 style="bold white"
@@ -341,45 +394,6 @@ def banner():
             expand=True
         )
     )
-
-
-# ==========================================
-# CHECK LOGOS
-# ==========================================
-
-def check_logos():
-
-    missing = []
-
-    all_logos = LOGO_FILES + SOCIAL_LOGO_FILES
-
-    for filename in all_logos:
-
-        path = os.path.join(BASE_DIR, filename)
-
-        if not os.path.isfile(path):
-            missing.append(filename)
-            continue
-
-        try:
-            with Image.open(path) as image:
-                image.verify()
-
-        except Exception:
-            missing.append(filename)
-
-    if missing:
-
-        console.print("\n[bold red]LOGO FILE ERROR![/bold red]")
-
-        for filename in missing:
-            console.print(
-                f"[red]Missing/Invalid: {filename}[/red]"
-            )
-
-        return False
-
-    return True
 
 
 # ==========================================
@@ -404,7 +418,9 @@ def terminal_preview(qr):
     height = len(matrix)
     width = len(matrix[0])
 
-    console.print("\n[bold cyan]UPI QR PREVIEW[/bold cyan]\n")
+    console.print(
+        "\n[bold cyan]UPI QR PREVIEW[/bold cyan]\n"
+    )
 
     for y in range(0, height, 2):
 
@@ -420,20 +436,39 @@ def terminal_preview(qr):
                 else False
             )
 
-            color = gradient(GREEN, CYAN, BLUE, width, x)
+            color = gradient(
+                GREEN,
+                CYAN,
+                BLUE,
+                width,
+                x
+            )
 
             hex_color = "#{:02X}{:02X}{:02X}".format(*color)
 
             if top and bottom:
-                line.append("▀", style=f"{hex_color} on {hex_color}")
+
+                line.append(
+                    "▀",
+                    style=f"{hex_color} on {hex_color}"
+                )
 
             elif top:
-                line.append("▀", style=f"{hex_color} on #000000")
+
+                line.append(
+                    "▀",
+                    style=f"{hex_color} on #000000"
+                )
 
             elif bottom:
-                line.append("▀", style=f"#000000 on {hex_color}")
+
+                line.append(
+                    "▀",
+                    style=f"#000000 on {hex_color}"
+                )
 
             else:
+
                 line.append(" ")
 
         console.print(line, soft_wrap=False)
@@ -469,9 +504,17 @@ def create_qr(upi_id):
 
     width, height = qr_image.size
 
+    # GREEN -> CYAN -> BLUE gradient
+
     for x in range(width):
 
-        color = gradient(GREEN, CYAN, BLUE, width, x)
+        color = gradient(
+            GREEN,
+            CYAN,
+            BLUE,
+            width,
+            x
+        )
 
         for y in range(height):
 
@@ -494,14 +537,19 @@ def trim_logo(logo):
     width, height = logo.size
 
     mask = Image.new("L", (width, height), 0)
+
     mask_pixels = mask.load()
 
     for y in range(height):
+
         for x in range(width):
 
             r, g, b, a = pixels[x, y]
 
-            if a > 20 and (r < 245 or g < 245 or b < 245):
+            if a > 20 and (
+                r < 245 or g < 245 or b < 245
+            ):
+
                 mask_pixels[x, y] = 255
 
     bbox = mask.getbbox()
@@ -513,7 +561,7 @@ def trim_logo(logo):
 
 
 # ==========================================
-# LOAD ORIGINAL PAYMENT LOGOS
+# LOAD PAYMENT LOGOS
 # ==========================================
 
 def load_payment_logos():
@@ -529,11 +577,17 @@ def load_payment_logos():
             logo = trim_logo(source.copy())
 
         if logo.width <= 0 or logo.height <= 0:
-            raise ValueError(f"Invalid logo image: {filename}")
+
+            raise ValueError(
+                f"Invalid logo image: {filename}"
+            )
 
         ratio = LOGO_HEIGHT / logo.height
 
-        new_width = max(1, int(logo.width * ratio))
+        new_width = max(
+            1,
+            int(logo.width * ratio)
+        )
 
         logo = logo.resize(
             (new_width, LOGO_HEIGHT),
@@ -556,7 +610,9 @@ def add_payment_logos(canvas, logos):
         + LOGO_GAP * (len(logos) - 1)
     )
 
-    start_x = (canvas.width - total_width) // 2
+    start_x = (
+        canvas.width - total_width
+    ) // 2
 
     logo_y = 1152
 
@@ -576,20 +632,33 @@ def add_payment_logos(canvas, logos):
 
 def create_final_image(upi_id, qr_image):
 
-    heading_font = load_font(72, serif=True)
+    # FONTS
+
+    heading_font = load_font(
+        72,
+        serif=True
+    )
 
     upi_font = load_font(25)
 
+    # RESIZE QR
+
     ratio = QR_TARGET_WIDTH / qr_image.width
 
-    qr_height = int(qr_image.height * ratio)
+    qr_height = int(
+        qr_image.height * ratio
+    )
 
     qr_image = qr_image.resize(
         (QR_TARGET_WIDTH, qr_height),
         Image.Resampling.LANCZOS
     )
 
+    # LOAD PAYMENT LOGOS
+
     logos = load_payment_logos()
+
+    # WHITE CANVAS
 
     canvas = Image.new(
         "RGBA",
@@ -597,7 +666,11 @@ def create_final_image(upi_id, qr_image):
         (255, 255, 255, 255)
     )
 
-    qr_x = (CANVAS_WIDTH - QR_TARGET_WIDTH) // 2
+    # PLACE QR
+
+    qr_x = (
+        CANVAS_WIDTH - QR_TARGET_WIDTH
+    ) // 2
 
     qr_y = 75
 
@@ -606,17 +679,21 @@ def create_final_image(upi_id, qr_image):
         (qr_x, qr_y)
     )
 
+    # DRAW TEXT
+
     draw = ImageDraw.Draw(canvas)
 
-    heading = "Scan & Pay"
+    # HEADING
 
     draw_centered_text(
         draw,
-        heading,
+        "Scan & Pay",
         12,
         heading_font,
         CANVAS_WIDTH
     )
+
+    # UPI ID
 
     upi_text = f"UPI ID : {upi_id}"
 
@@ -628,7 +705,12 @@ def create_final_image(upi_id, qr_image):
         CANVAS_WIDTH
     )
 
-    add_payment_logos(canvas, logos)
+    # PAYMENT LOGOS
+
+    add_payment_logos(
+        canvas,
+        logos
+    )
 
     return canvas.convert("RGB")
 
@@ -643,14 +725,18 @@ def main():
 
         os.system("clear")
 
-        banner()
+        # CHECK LOGOS BEFORE BANNER
 
         if not check_logos():
 
             input("\nPress Enter to exit...")
             break
 
-        console.print("\n[bold yellow]ENTER UPI ID[/bold yellow]\n")
+        banner()
+
+        console.print(
+            "\n[bold yellow]ENTER UPI ID[/bold yellow]\n"
+        )
 
         upi_id = console.input(
             "[bold cyan]UPI ID : [/bold cyan]"
@@ -667,17 +753,22 @@ def main():
 
         try:
 
+            # CREATE QR
+
             qr, qr_image = create_qr(upi_id)
 
+            # TERMINAL PREVIEW
+
             terminal_preview(qr)
+
+            # FINAL IMAGE
 
             final_image = create_final_image(
                 upi_id,
                 qr_image
             )
 
-            # Filename: DATE_MONTH_HOUR-MINUTE
-            # Filename is not printed inside the image.
+            # FILENAME: DATE_MONTH_HOUR-MINUTE
 
             filename = (
                 f"BAZIGAR_UPI_"
@@ -695,7 +786,10 @@ def main():
 
             if choice == "y":
 
-                os.makedirs(SAVE_DIR, exist_ok=True)
+                os.makedirs(
+                    SAVE_DIR,
+                    exist_ok=True
+                )
 
                 save_path = os.path.join(
                     SAVE_DIR,
@@ -711,7 +805,9 @@ def main():
                     "\n[bold yellow]QR CODE SAVED SUCCESSFULLY![/bold yellow]"
                 )
 
-                console.print(f"[cyan]FILE : {filename}[/cyan]")
+                console.print(
+                    f"[cyan]FILE : {filename}[/cyan]"
+                )
 
                 console.print(
                     f"[bold magenta]LOCATION : {save_path}[/bold magenta]"
@@ -739,14 +835,22 @@ def main():
                 f"\n[bold red]ERROR: {error}[/bold red]"
             )
 
-        console.print("\n[bold cyan]1. Next UPI[/bold cyan]")
-        console.print("[bold red]2. Exit[/bold red]")
+        # NEXT OPTIONS
+
+        console.print(
+            "\n[bold cyan]1. Next UPI[/bold cyan]"
+        )
+
+        console.print(
+            "[bold red]2. Exit[/bold red]"
+        )
 
         option = console.input(
             "\n[bold yellow]SELECT : [/bold yellow]"
         ).strip()
 
         if option == "1":
+
             continue
 
         elif option == "2":
