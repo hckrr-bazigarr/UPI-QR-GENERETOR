@@ -578,14 +578,14 @@ def main():
                 f"{datetime.now().strftime('%d_%m_%H-%M')}.png"
             )
 
-            console.print(
-    "\n[bold yellow]SAVE THIS FILE : [/bold yellow]"
-    "[bold magenta]Y/N [/bold magenta]"
-    "[bold cyan]>>> [/bold cyan]",
-    end=""
-)
+                        console.print(
+                "\n[bold yellow]SAVE THIS FILE : [/bold yellow]"
+                "[bold magenta]Y/N [/bold magenta]"
+                "[bold cyan]>>> [/bold cyan]",
+                end=""
+            )
 
-choice = console.input().strip().lower()
+            choice = console.input().strip().lower()
 
             if choice == "y":
 
