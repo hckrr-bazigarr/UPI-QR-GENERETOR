@@ -35,7 +35,7 @@ LOGO_FILES = [
     "paytm.png"
 ]
 
-# SOCIAL MEDIA LOGOS
+# SOCIAL LOGOS
 SOCIAL_LOGO_FILES = [
     "github.png",
     "instagram.png"
@@ -125,7 +125,6 @@ def load_font(size, serif=False):
             "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
         ]
 
-    # Check fonts beside script
     for name in font_names:
 
         path = os.path.join(BASE_DIR, name)
@@ -137,7 +136,6 @@ def load_font(size, serif=False):
             except OSError:
                 pass
 
-    # Check system fonts
     for path in font_paths:
 
         if os.path.isfile(path):
@@ -147,7 +145,6 @@ def load_font(size, serif=False):
             except OSError:
                 pass
 
-    # Pillow font lookup
     for name in font_names:
 
         try:
@@ -181,16 +178,14 @@ def draw_centered_text(draw, text, y, font, canvas_width):
 
 
 # ==========================================
-# CHECK ALL LOGOS
+# CHECK LOGOS
 # ==========================================
 
 def check_logos():
 
     missing = []
 
-    all_logos = LOGO_FILES + SOCIAL_LOGO_FILES
-
-    for filename in all_logos:
+    for filename in LOGO_FILES + SOCIAL_LOGO_FILES:
 
         path = os.path.join(BASE_DIR, filename)
 
@@ -231,13 +226,11 @@ def terminal_logo(filename, width=24, height=24):
     with Image.open(path) as source:
         logo = source.convert("RGBA")
 
-    # Preserve original aspect ratio
     logo.thumbnail(
         (width, height),
         Image.Resampling.LANCZOS
     )
 
-    # Transparent terminal background
     image = Image.new(
         "RGBA",
         (width, height),
@@ -250,10 +243,8 @@ def terminal_logo(filename, width=24, height=24):
     image.alpha_composite(logo, (x, y))
 
     pixels = image.load()
-
     rows = []
 
-    # Two image pixels per terminal cell
     for y in range(0, height, 2):
 
         line = Text()
@@ -337,30 +328,25 @@ def banner():
         style="bold blue"
     )
 
-    # PROJECT TITLE
-    # No extra BaziGarr text underneath
+    # PROJECT TITLE ONLY
+    # No BaziGarr text underneath
 
     title.append(
         "\n       UPI QR CODE GENERATOR\n",
         style="bold white"
     )
 
-    # Load original social PNG logos
     github_rows = terminal_logo("github.png")
     instagram_rows = terminal_logo("instagram.png")
 
     center = len(github_rows) // 2
 
-    # Developer details
     for i in range(len(github_rows)):
 
         line = Text()
 
         if i == center:
-            line.append(
-                "DEVELOPER - ",
-                style="bold cyan"
-            )
+            line.append("DEVELOPER - ", style="bold cyan")
         else:
             line.append(" " * 12)
 
@@ -372,9 +358,7 @@ def banner():
                 style="bold white"
             )
         else:
-            line.append(
-                " " * (len(GITHUB_USERNAME) + 6)
-            )
+            line.append(" " * (len(GITHUB_USERNAME) + 6))
 
         line.append_text(instagram_rows[i])
 
@@ -504,8 +488,6 @@ def create_qr(upi_id):
 
     width, height = qr_image.size
 
-    # GREEN -> CYAN -> BLUE gradient
-
     for x in range(width):
 
         color = gradient(
@@ -537,7 +519,6 @@ def trim_logo(logo):
     width, height = logo.size
 
     mask = Image.new("L", (width, height), 0)
-
     mask_pixels = mask.load()
 
     for y in range(height):
@@ -546,10 +527,7 @@ def trim_logo(logo):
 
             r, g, b, a = pixels[x, y]
 
-            if a > 20 and (
-                r < 245 or g < 245 or b < 245
-            ):
-
+            if a > 20 and (r < 245 or g < 245 or b < 245):
                 mask_pixels[x, y] = 255
 
     bbox = mask.getbbox()
@@ -573,21 +551,14 @@ def load_payment_logos():
         path = os.path.join(BASE_DIR, filename)
 
         with Image.open(path) as source:
-
             logo = trim_logo(source.copy())
 
         if logo.width <= 0 or logo.height <= 0:
-
-            raise ValueError(
-                f"Invalid logo image: {filename}"
-            )
+            raise ValueError(f"Invalid logo image: {filename}")
 
         ratio = LOGO_HEIGHT / logo.height
 
-        new_width = max(
-            1,
-            int(logo.width * ratio)
-        )
+        new_width = max(1, int(logo.width * ratio))
 
         logo = logo.resize(
             (new_width, LOGO_HEIGHT),
@@ -610,9 +581,7 @@ def add_payment_logos(canvas, logos):
         + LOGO_GAP * (len(logos) - 1)
     )
 
-    start_x = (
-        canvas.width - total_width
-    ) // 2
+    start_x = (canvas.width - total_width) // 2
 
     logo_y = 1152
 
@@ -632,33 +601,19 @@ def add_payment_logos(canvas, logos):
 
 def create_final_image(upi_id, qr_image):
 
-    # FONTS
-
-    heading_font = load_font(
-        72,
-        serif=True
-    )
-
+    heading_font = load_font(72, serif=True)
     upi_font = load_font(25)
-
-    # RESIZE QR
 
     ratio = QR_TARGET_WIDTH / qr_image.width
 
-    qr_height = int(
-        qr_image.height * ratio
-    )
+    qr_height = int(qr_image.height * ratio)
 
     qr_image = qr_image.resize(
         (QR_TARGET_WIDTH, qr_height),
         Image.Resampling.LANCZOS
     )
 
-    # LOAD PAYMENT LOGOS
-
     logos = load_payment_logos()
-
-    # WHITE CANVAS
 
     canvas = Image.new(
         "RGBA",
@@ -666,12 +621,7 @@ def create_final_image(upi_id, qr_image):
         (255, 255, 255, 255)
     )
 
-    # PLACE QR
-
-    qr_x = (
-        CANVAS_WIDTH - QR_TARGET_WIDTH
-    ) // 2
-
+    qr_x = (CANVAS_WIDTH - QR_TARGET_WIDTH) // 2
     qr_y = 75
 
     canvas.alpha_composite(
@@ -679,11 +629,7 @@ def create_final_image(upi_id, qr_image):
         (qr_x, qr_y)
     )
 
-    # DRAW TEXT
-
     draw = ImageDraw.Draw(canvas)
-
-    # HEADING
 
     draw_centered_text(
         draw,
@@ -692,8 +638,6 @@ def create_final_image(upi_id, qr_image):
         heading_font,
         CANVAS_WIDTH
     )
-
-    # UPI ID
 
     upi_text = f"UPI ID : {upi_id}"
 
@@ -705,12 +649,7 @@ def create_final_image(upi_id, qr_image):
         CANVAS_WIDTH
     )
 
-    # PAYMENT LOGOS
-
-    add_payment_logos(
-        canvas,
-        logos
-    )
+    add_payment_logos(canvas, logos)
 
     return canvas.convert("RGB")
 
@@ -724,8 +663,6 @@ def main():
     while True:
 
         os.system("clear")
-
-        # CHECK LOGOS BEFORE BANNER
 
         if not check_logos():
 
@@ -753,22 +690,16 @@ def main():
 
         try:
 
-            # CREATE QR
-
             qr, qr_image = create_qr(upi_id)
 
-            # TERMINAL PREVIEW
-
             terminal_preview(qr)
-
-            # FINAL IMAGE
 
             final_image = create_final_image(
                 upi_id,
                 qr_image
             )
 
-            # FILENAME: DATE_MONTH_HOUR-MINUTE
+            # DATE_MONTH_HOUR-MINUTE
 
             filename = (
                 f"BAZIGAR_UPI_"
@@ -835,22 +766,14 @@ def main():
                 f"\n[bold red]ERROR: {error}[/bold red]"
             )
 
-        # NEXT OPTIONS
-
-        console.print(
-            "\n[bold cyan]1. Next UPI[/bold cyan]"
-        )
-
-        console.print(
-            "[bold red]2. Exit[/bold red]"
-        )
+        console.print("\n[bold cyan]1. Next UPI[/bold cyan]")
+        console.print("[bold red]2. Exit[/bold red]")
 
         option = console.input(
             "\n[bold yellow]SELECT : [/bold yellow]"
         ).strip()
 
         if option == "1":
-
             continue
 
         elif option == "2":
