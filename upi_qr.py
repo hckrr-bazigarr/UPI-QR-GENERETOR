@@ -1,3 +1,4 @@
+
 import os
 import re
 from datetime import datetime
@@ -39,6 +40,17 @@ if os.path.isdir("/storage/emulated/0"):
 else:
     SAVE_DIR = os.path.expanduser("~/Pictures/UPI_QR")
 
+# FINAL IMAGE SIZE
+CANVAS_WIDTH = 1229
+CANVAS_HEIGHT = 1229
+
+# QR TOTAL IMAGE SIZE (includes white quiet zone)
+QR_TARGET_WIDTH = 1070
+
+# LOGO SETTINGS
+LOGO_HEIGHT = 56
+LOGO_GAP = 28
+
 
 # ==========================================
 # GRADIENT
@@ -70,19 +82,91 @@ def gradient(start, middle, end, total, position):
 
 def load_font(size, serif=False):
 
-    fonts = (
-        ["DejaVuSerif-Bold.ttf"]
-        if serif
-        else ["DejaVuSans-Bold.ttf", "DejaVuSans.ttf"]
-    )
+    if serif:
 
-    for name in fonts:
+        font_names = [
+            "Georgia-Bold.ttf",
+            "DejaVuSerif-Bold.ttf",
+            "NotoSerif-Bold.ttf",
+            "LiberationSerif-Bold.ttf"
+        ]
+
+        font_paths = [
+            "/system/fonts/NotoSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf",
+            "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSerif-Bold.ttf"
+        ]
+
+    else:
+
+        font_names = [
+            "DejaVuSans-Bold.ttf",
+            "NotoSans-Bold.ttf",
+            "LiberationSans-Bold.ttf"
+        ]
+
+        font_paths = [
+            "/system/fonts/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+            "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
+        ]
+
+    # First check font files beside this script
+    for name in font_names:
+
+        path = os.path.join(BASE_DIR, name)
+
+        if os.path.isfile(path):
+
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                pass
+
+    # Then check system font directories
+    for path in font_paths:
+
+        if os.path.isfile(path):
+
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                pass
+
+    # Finally try Pillow's font lookup
+    for name in font_names:
+
         try:
             return ImageFont.truetype(name, size)
         except OSError:
             pass
 
-    return ImageFont.load_default()
+    raise RuntimeError(
+        "Required font not found. Install a serif and sans-serif font."
+    )
+
+
+# ==========================================
+# CENTERED TEXT DRAWING
+# ==========================================
+
+def draw_centered_text(draw, text, y, font, canvas_width):
+
+    bbox = draw.textbbox((0, 0), text, font=font)
+
+    text_width = bbox[2] - bbox[0]
+
+    x = (canvas_width - text_width) // 2 - bbox[0]
+
+    draw.text(
+        (x, y - bbox[1]),
+        text,
+        font=font,
+        fill=(0, 0, 0)
+    )
 
 
 # ==========================================
@@ -242,6 +326,7 @@ def create_qr(upi_id):
 
     width, height = qr_image.size
 
+    # Apply horizontal GREEN -> CYAN -> BLUE gradient
     for x in range(width):
 
         color = gradient(GREEN, CYAN, BLUE, width, x)
@@ -255,6 +340,38 @@ def create_qr(upi_id):
 
 
 # ==========================================
+# TRIM LOGO EMPTY MARGINS
+# ==========================================
+
+def trim_logo(logo):
+
+    logo = logo.convert("RGBA")
+
+    pixels = logo.load()
+
+    width, height = logo.size
+
+    mask = Image.new("L", (width, height), 0)
+    mask_pixels = mask.load()
+
+    for y in range(height):
+        for x in range(width):
+
+            r, g, b, a = pixels[x, y]
+
+            # Ignore transparent and near-white background
+            if a > 20 and (r < 245 or g < 245 or b < 245):
+                mask_pixels[x, y] = 255
+
+    bbox = mask.getbbox()
+
+    if bbox:
+        logo = logo.crop(bbox)
+
+    return logo
+
+
+# ==========================================
 # LOAD ORIGINAL LOGOS
 # ==========================================
 
@@ -262,32 +379,24 @@ def load_payment_logos():
 
     prepared = []
 
-    # Same visible height for all logos.
-    TARGET_HEIGHT = 55
-    MAX_WIDTH = 210
-
     for filename in LOGO_FILES:
 
         path = os.path.join(BASE_DIR, filename)
 
-        logo = Image.open(path).convert("RGBA")
+        with Image.open(path) as source:
 
-        ratio = TARGET_HEIGHT / logo.height
+            logo = trim_logo(source.copy())
 
-        new_width = int(logo.width * ratio)
+        if logo.width <= 0 or logo.height <= 0:
+            raise ValueError(f"Invalid logo image: {filename}")
 
-        if new_width > MAX_WIDTH:
+        # All logos get the same visible height
+        ratio = LOGO_HEIGHT / logo.height
 
-            ratio = MAX_WIDTH / logo.width
-
-            new_width = MAX_WIDTH
-            target_height = int(logo.height * ratio)
-
-        else:
-            target_height = TARGET_HEIGHT
+        new_width = max(1, int(logo.width * ratio))
 
         logo = logo.resize(
-            (new_width, target_height),
+            (new_width, LOGO_HEIGHT),
             Image.Resampling.LANCZOS
         )
 
@@ -302,28 +411,23 @@ def load_payment_logos():
 
 def add_payment_logos(canvas, logos):
 
-    gap = 30
-
     total_width = (
         sum(logo.width for logo in logos)
-        + gap * (len(logos) - 1)
+        + LOGO_GAP * (len(logos) - 1)
     )
 
     start_x = (canvas.width - total_width) // 2
 
-    logo_y = canvas.height - 100
+    logo_y = 1152
 
     for logo in logos:
 
-        # Center each logo vertically
-        y = logo_y + (55 - logo.height) // 2
-
         canvas.alpha_composite(
             logo,
-            (start_x, y)
+            (start_x, logo_y)
         )
 
-        start_x += logo.width + gap
+        start_x += logo.width + LOGO_GAP
 
 
 # ==========================================
@@ -332,14 +436,19 @@ def add_payment_logos(canvas, logos):
 
 def create_final_image(upi_id, qr_image):
 
-    # Reference-style heading
-    heading_font = load_font(76, serif=True)
+    # --------------------------------------
+    # LOAD FONTS
+    # --------------------------------------
 
-    # Small UPI ID
-    upi_font = load_font(27)
+    # Bold serif heading like reference
+    heading_font = load_font(72, serif=True)
 
-    # QR dimensions
-    QR_TARGET_WIDTH = 940
+    # Small bold UPI ID
+    upi_font = load_font(25)
+
+    # --------------------------------------
+    # RESIZE QR
+    # --------------------------------------
 
     ratio = QR_TARGET_WIDTH / qr_image.width
 
@@ -350,83 +459,29 @@ def create_final_image(upi_id, qr_image):
         Image.Resampling.LANCZOS
     )
 
-    # Original logos
+    # --------------------------------------
+    # LOAD LOGOS
+    # --------------------------------------
+
     logos = load_payment_logos()
 
-    # Canvas dimensions
-    canvas_width = 1220
-
-    heading_y = 5
-    upi_y = 86
-    qr_y = 140
-
-    logo_area = 115
-
-    canvas_height = (
-        qr_y
-        + qr_height
-        + logo_area
-    )
+    # --------------------------------------
+    # CREATE WHITE CANVAS
+    # --------------------------------------
 
     canvas = Image.new(
         "RGBA",
-        (canvas_width, canvas_height),
+        (CANVAS_WIDTH, CANVAS_HEIGHT),
         (255, 255, 255, 255)
     )
 
-    draw = ImageDraw.Draw(canvas)
-
     # --------------------------------------
-    # LARGE SCAN & PAY HEADING
+    # PLACE LARGE QR FIRST
     # --------------------------------------
 
-    heading = "Scan & Pay"
+    qr_x = (CANVAS_WIDTH - QR_TARGET_WIDTH) // 2
 
-    bbox = draw.textbbox(
-        (0, 0),
-        heading,
-        font=heading_font
-    )
-
-    heading_width = bbox[2] - bbox[0]
-
-    heading_x = (canvas_width - heading_width) // 2
-
-    draw.text(
-        (heading_x, heading_y),
-        heading,
-        font=heading_font,
-        fill=(0, 0, 0)
-    )
-
-    # --------------------------------------
-    # SMALL DYNAMIC UPI ID
-    # --------------------------------------
-
-    upi_text = f"UPI ID : {upi_id}"
-
-    bbox = draw.textbbox(
-        (0, 0),
-        upi_text,
-        font=upi_font
-    )
-
-    upi_width = bbox[2] - bbox[0]
-
-    upi_x = (canvas_width - upi_width) // 2
-
-    draw.text(
-        (upi_x, upi_y),
-        upi_text,
-        font=upi_font,
-        fill=(0, 0, 0)
-    )
-
-    # --------------------------------------
-    # LARGE CENTERED QR
-    # --------------------------------------
-
-    qr_x = (canvas_width - QR_TARGET_WIDTH) // 2
+    qr_y = 75
 
     canvas.alpha_composite(
         qr_image.convert("RGBA"),
@@ -434,7 +489,37 @@ def create_final_image(upi_id, qr_image):
     )
 
     # --------------------------------------
-    # THREE ORIGINAL LOGOS
+    # DRAW HEADING
+    # --------------------------------------
+
+    draw = ImageDraw.Draw(canvas)
+
+    heading = "Scan & Pay"
+
+    draw_centered_text(
+        draw,
+        heading,
+        12,
+        heading_font,
+        CANVAS_WIDTH
+    )
+
+    # --------------------------------------
+    # DRAW DYNAMIC UPI ID
+    # --------------------------------------
+
+    upi_text = f"UPI ID : {upi_id}"
+
+    draw_centered_text(
+        draw,
+        upi_text,
+        89,
+        upi_font,
+        CANVAS_WIDTH
+    )
+
+    # --------------------------------------
+    # ADD PAYMENT LOGOS
     # --------------------------------------
 
     add_payment_logos(canvas, logos)
@@ -485,8 +570,8 @@ def main():
                 qr_image
             )
 
-            # DATE + MONTH + HOURS + MINUTES
-            # Filename is NOT printed inside the QR image.
+            # Filename: DATE_MONTH_HOUR-MINUTE
+            # Filename is NOT printed inside the image.
 
             filename = (
                 f"BAZIGAR_UPI_"
@@ -523,7 +608,7 @@ def main():
                 console.print(f"[cyan]LOCATION : {save_path}[/cyan]")
 
                 console.print(
-                    "[yellow]Remember: same-minute filenames can overwrite.[/yellow]"
+                    "[yellow]Same-minute filenames can overwrite.[/yellow]"
                 )
 
             elif choice == "n":
