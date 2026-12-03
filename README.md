@@ -1,4 +1,4 @@
-BaziGarr UPI QR Code Generator
+#BaziGarr UPI QR Code Generator
 
 <p align="center">
   <strong>A Gradient-Style UPI QR Code Generator for Termux & Kali Linux</strong>
@@ -16,7 +16,7 @@ It features a clean terminal interface, rounded QR modules, payment application 
 
 Designed for Termux (Android) and Kali Linux users.
 
-Features
+#Features
 
 - Generate UPI payment QR codes instantly.
 - Green, cyan and blue gradient QR design.
@@ -31,7 +31,7 @@ Features
 - Supports Termux and Kali Linux.
 - Simple interactive terminal interface.
 
-Preview
+#Preview
 
 The generated QR code image includes:
 
@@ -52,9 +52,9 @@ The generated QR code image includes:
 </blockquote>📱 Termux Installation (Android)
 
 STEP 01 — Update Termux packages
-
+```
 pkg update && pkg upgrade -y
-
+```
 STEP 02 — Install Python and Git
 
 pkg install python git -y
