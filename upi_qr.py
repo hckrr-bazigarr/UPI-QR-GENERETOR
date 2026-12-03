@@ -579,7 +579,8 @@ def main():
             )
 
             console.print(
-                "\n[bold yellow]SAVE THIS FILE : Y/N[/bold yellow]"
+    "\n[bold yellow]SAVE THIS FILE : [/bold yellow]"
+    "[bold magenta]Y/N[/bold magenta]"
             )
 
             choice = console.input(
@@ -601,20 +602,20 @@ def main():
                 )
 
                 console.print(
-                    "\n[bold green]QR CODE SAVED SUCCESSFULLY![/bold green]"
+                    "\n[bold yellow]QR CODE SAVED SUCCESSFULLY![/bold yellow]"
                 )
 
                 console.print(f"[cyan]FILE : {filename}[/cyan]")
-                console.print(f"[cyan]LOCATION : {save_path}[/cyan]")
+                console.print(f"[bold magenta]LOCATION : {save_path}[/bold magenta]")
 
                 console.print(
-                    "[yellow]Same-minute filenames can overwrite.[/yellow]"
+                    "[red]Same-minute filenames can overwrite.[/red]"
                 )
 
             elif choice == "n":
 
                 console.print(
-                    "\n[bold yellow]FILE NOT SAVED![/bold yellow]"
+                    "\n[bold magenta]FILE NOT SAVED![/bold magenta]"
                 )
 
             else:
@@ -630,7 +631,7 @@ def main():
             )
 
         console.print("\n[bold cyan]1. Next UPI[/bold cyan]")
-        console.print("[bold cyan]2. Exit[/bold cyan]")
+        console.print("[bold red]2. Exit[/bold red]")
 
         option = console.input(
             "\n[bold yellow]SELECT : [/bold yellow]"
@@ -642,7 +643,7 @@ def main():
         elif option == "2":
 
             console.print(
-                "\n[bold green]THANK YOU! BaziGarr[/bold green]"
+                "\n[bold magenta]THANKS FOR USING BaziGarr UPI QR GENERETOR !![/bold magenta]"
             )
 
             break
